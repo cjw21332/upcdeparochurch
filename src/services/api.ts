@@ -10,9 +10,9 @@ const apiClient = axios.create({
 // Request interceptor for logging
 apiClient.interceptors.request.use(
   (config) => {
-    if (import.meta.env.DEV) {
-      console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.url}`);
-    }
+    console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.url}`);
+    console.log('📋 Request Headers:', config.headers);
+    console.log('📦 Request Data:', config.data);
     return config;
   },
   (error) => {
@@ -24,13 +24,24 @@ apiClient.interceptors.request.use(
 // Response interceptor for logging and error handling
 apiClient.interceptors.response.use(
   (response) => {
-    if (import.meta.env.DEV) {
-      console.log(`✅ API Response: ${response.status} ${response.config.url}`);
-    }
+    console.log(`✅ API Response: ${response.status} ${response.config.url}`);
+    console.log('📄 Response Data:', response.data);
     return response;
   },
   (error) => {
-    console.error('❌ API Response Error:', error.response?.data || error.message);
+    console.error('❌ API Response Error Details:', {
+      message: error.message,
+      code: error.code,
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      data: error.response?.data,
+      headers: error.response?.headers,
+      config: {
+        url: error.config?.url,
+        method: error.config?.method,
+        headers: error.config?.headers,
+      }
+    });
     
     // Enhanced error handling for production
     if (error.code === 'ECONNABORTED') {
@@ -39,6 +50,8 @@ apiClient.interceptors.response.use(
       console.error('🔥 Server error - backend may be experiencing issues');
     } else if (error.response?.status === 404) {
       console.error('🔍 Endpoint not found - check API configuration');
+    } else if (error.code === 'ERR_NETWORK') {
+      console.error('🌐 Network error - possible CORS or connectivity issue');
     }
     
     return Promise.reject(error);
@@ -80,24 +93,32 @@ export const apiService = {
   // Submit invitation form
   submitInvitation: async (formData: FormData): Promise<ApiResponse> => {
     try {
+      console.log('📝 Submitting to URL:', API_ENDPOINTS.INVITE);
+      
       const response: AxiosResponse<ApiResponse> = await apiClient.post(
         API_ENDPOINTS.INVITE,
         formData
       );
       return response.data;
     } catch (error) {
+      console.error('❌ Submit invitation error:', error);
+      
       if (axios.isAxiosError(error)) {
         if (error.code === 'ECONNABORTED') {
           throw new Error('Request timed out. The server may be starting up, please wait a moment and try again.');
+        } else if (error.code === 'ERR_NETWORK') {
+          throw new Error('Network error. Please check if the server is running and accessible.');
         } else if (error.response?.status >= 500) {
           throw new Error('Server error. Please try again in a few moments.');
         } else if (error.response?.status === 404) {
-          throw new Error('Service not found. Please check your connection.');
+          throw new Error('Service endpoint not found. Please check the server configuration.');
+        } else if (error.response?.status === 0) {
+          throw new Error('Unable to reach server. Please check your internet connection or try again later.');
         } else if (error.response) {
-          const errorMessage = error.response.data?.message || 'Server error. Please try again.';
+          const errorMessage = error.response.data?.message || `Server responded with error: ${error.response.status}`;
           throw new Error(errorMessage);
         } else if (error.request) {
-          throw new Error('Unable to connect to server. Please check your internet connection and try again.');
+          throw new Error('No response from server. Please check your internet connection and try again.');
         }
       }
       throw new Error('An unexpected error occurred. Please try again.');
@@ -107,14 +128,20 @@ export const apiService = {
   // Health check
   checkHealth: async (): Promise<HealthResponse> => {
     try {
+      console.log('🏥 Health check URL:', API_ENDPOINTS.HEALTH);
+      
       const response: AxiosResponse<HealthResponse> = await apiClient.get(
         API_ENDPOINTS.HEALTH
       );
       return response.data;
     } catch (error) {
+      console.error('❌ Health check error:', error);
+      
       if (axios.isAxiosError(error)) {
         if (error.code === 'ECONNABORTED') {
           throw new Error('Health check timed out - server may be starting up');
+        } else if (error.code === 'ERR_NETWORK') {
+          throw new Error('Network error during health check');
         }
       }
       throw new Error('Health check failed');
@@ -148,6 +175,40 @@ export const apiService = {
       return response.data;
     } catch (error) {
       throw new Error('Failed to fetch statistics');
+    }
+  },
+
+  // Test direct connection
+  testConnection: async (): Promise<boolean> => {
+    try {
+      console.log('🧪 Testing direct connection to:', API_ENDPOINTS.HEALTH);
+      
+      // Try with a simple fetch first
+      const fetchResponse = await fetch(API_ENDPOINTS.HEALTH, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        mode: 'cors',
+      });
+      
+      console.log('🔍 Fetch response:', {
+        status: fetchResponse.status,
+        statusText: fetchResponse.statusText,
+        headers: Object.fromEntries(fetchResponse.headers.entries()),
+      });
+      
+      if (fetchResponse.ok) {
+        const data = await fetchResponse.json();
+        console.log('✅ Direct fetch successful:', data);
+        return true;
+      } else {
+        console.error('❌ Direct fetch failed:', fetchResponse.status, fetchResponse.statusText);
+        return false;
+      }
+    } catch (error) {
+      console.error('❌ Direct connection test failed:', error);
+      return false;
     }
   },
 };

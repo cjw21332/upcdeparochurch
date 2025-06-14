@@ -6,13 +6,14 @@ import RadioGroup from './RadioGroup';
 import CheckboxGroup from './CheckboxGroup';
 import SuccessModal from './SuccessModal';
 import { apiService, FormData } from '../services/api';
-import { AlertCircle, Wifi, WifiOff } from 'lucide-react';
+import { AlertCircle, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 
 const FormSection: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string>('');
-  const [connectionStatus, setConnectionStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking');
+  const [connectionStatus, setConnectionStatus] = useState<'checking' | 'connected' | 'disconnected' | 'testing'>('checking');
+  const [debugInfo, setDebugInfo] = useState<string>('');
   
   const { 
     register, 
@@ -31,16 +32,53 @@ const FormSection: React.FC = () => {
   useEffect(() => {
     const checkConnection = async () => {
       try {
+        console.log('🔍 Starting connection check...');
+        setDebugInfo('Checking server connection...');
+        
+        // First try direct connection test
+        const directTest = await apiService.testConnection();
+        if (directTest) {
+          setConnectionStatus('connected');
+          setDebugInfo('Server connection successful');
+          return;
+        }
+        
+        // Then try health check
         await apiService.checkHealth();
         setConnectionStatus('connected');
+        setDebugInfo('Health check successful');
       } catch (error) {
         console.warn('Backend connection check failed:', error);
         setConnectionStatus('disconnected');
+        setDebugInfo(`Connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
       }
     };
 
     checkConnection();
   }, []);
+
+  const retryConnection = async () => {
+    setConnectionStatus('testing');
+    setDebugInfo('Retrying connection...');
+    
+    try {
+      // Test direct connection
+      const directTest = await apiService.testConnection();
+      if (directTest) {
+        setConnectionStatus('connected');
+        setDebugInfo('Connection restored');
+        return;
+      }
+      
+      // Try health check
+      await apiService.checkHealth();
+      setConnectionStatus('connected');
+      setDebugInfo('Connection restored');
+    } catch (error) {
+      setConnectionStatus('disconnected');
+      setDebugInfo(`Still unable to connect: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  };
 
   const visitorTypeOptions = [
     { id: '1st-time', label: '1st Time Guest', value: '1st Time Guest' },
@@ -90,7 +128,7 @@ const FormSection: React.FC = () => {
       setSubmitError(errorMessage);
       
       // Update connection status if it seems like a connection issue
-      if (errorMessage.includes('connect') || errorMessage.includes('timeout')) {
+      if (errorMessage.includes('connect') || errorMessage.includes('timeout') || errorMessage.includes('Network')) {
         setConnectionStatus('disconnected');
       }
     } finally {
@@ -101,27 +139,59 @@ const FormSection: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
+        {/* Debug Info Panel (Development Only) */}
+        {import.meta.env.DEV && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-4 p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs"
+          >
+            <div className="font-semibold mb-1">Debug Info:</div>
+            <div>{debugInfo}</div>
+            <div className="mt-1">Status: {connectionStatus}</div>
+          </motion.div>
+        )}
+
         {/* Connection Status Indicator */}
         {connectionStatus !== 'checking' && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`mb-4 p-3 rounded-lg flex items-center gap-2 text-sm ${
+            className={`mb-4 p-3 rounded-lg flex items-center justify-between text-sm ${
               connectionStatus === 'connected' 
                 ? 'bg-green-50 text-green-700 border border-green-200' 
+                : connectionStatus === 'testing'
+                ? 'bg-blue-50 text-blue-700 border border-blue-200'
                 : 'bg-yellow-50 text-yellow-700 border border-yellow-200'
             }`}
           >
-            {connectionStatus === 'connected' ? (
-              <>
-                <Wifi size={16} />
-                <span>Connected to server</span>
-              </>
-            ) : (
-              <>
-                <WifiOff size={16} />
-                <span>Server connection slow - submissions may take longer</span>
-              </>
+            <div className="flex items-center gap-2">
+              {connectionStatus === 'connected' ? (
+                <>
+                  <Wifi size={16} />
+                  <span>Connected to server</span>
+                </>
+              ) : connectionStatus === 'testing' ? (
+                <>
+                  <RefreshCw size={16} className="animate-spin" />
+                  <span>Testing connection...</span>
+                </>
+              ) : (
+                <>
+                  <WifiOff size={16} />
+                  <span>Server connection issues</span>
+                </>
+              )}
+            </div>
+            
+            {connectionStatus === 'disconnected' && (
+              <button
+                onClick={retryConnection}
+                className="text-xs bg-yellow-200 hover:bg-yellow-300 px-2 py-1 rounded transition-colors"
+                disabled={connectionStatus === 'testing'}
+              >
+                Retry
+              </button>
             )}
           </motion.div>
         )}
