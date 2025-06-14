@@ -1,5 +1,5 @@
 // API Configuration
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://upcdeparochurch.onrender.com';
 
 export const API_ENDPOINTS = {
   INVITE: `${API_BASE_URL}/api/invite`,
@@ -9,10 +9,21 @@ export const API_ENDPOINTS = {
 } as const;
 
 export const API_CONFIG = {
-  timeout: 15000,
+  timeout: 30000, // Increased timeout for production
   headers: {
     'Content-Type': 'application/json',
   },
 } as const;
+
+// Debug logging for development
+if (import.meta.env.DEV) {
+  console.log('🔧 API Configuration:', {
+    baseUrl: API_BASE_URL,
+    endpoints: API_ENDPOINTS,
+    isDev: import.meta.env.DEV,
+    isProd: import.meta.env.PROD,
+    envVar: import.meta.env.VITE_API_URL,
+  });
+}
 
 export default API_BASE_URL;

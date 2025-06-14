@@ -10,7 +10,9 @@ const apiClient = axios.create({
 // Request interceptor for logging
 apiClient.interceptors.request.use(
   (config) => {
-    console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.url}`);
+    if (import.meta.env.DEV) {
+      console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.url}`);
+    }
     return config;
   },
   (error) => {
@@ -22,11 +24,23 @@ apiClient.interceptors.request.use(
 // Response interceptor for logging and error handling
 apiClient.interceptors.response.use(
   (response) => {
-    console.log(`✅ API Response: ${response.status} ${response.config.url}`);
+    if (import.meta.env.DEV) {
+      console.log(`✅ API Response: ${response.status} ${response.config.url}`);
+    }
     return response;
   },
   (error) => {
     console.error('❌ API Response Error:', error.response?.data || error.message);
+    
+    // Enhanced error handling for production
+    if (error.code === 'ECONNABORTED') {
+      console.error('⏰ Request timeout - server may be slow to respond');
+    } else if (error.response?.status >= 500) {
+      console.error('🔥 Server error - backend may be experiencing issues');
+    } else if (error.response?.status === 404) {
+      console.error('🔍 Endpoint not found - check API configuration');
+    }
+    
     return Promise.reject(error);
   }
 );
@@ -74,11 +88,16 @@ export const apiService = {
     } catch (error) {
       if (axios.isAxiosError(error)) {
         if (error.code === 'ECONNABORTED') {
-          throw new Error('Request timed out. Please check your connection and try again.');
+          throw new Error('Request timed out. The server may be starting up, please wait a moment and try again.');
+        } else if (error.response?.status >= 500) {
+          throw new Error('Server error. Please try again in a few moments.');
+        } else if (error.response?.status === 404) {
+          throw new Error('Service not found. Please check your connection.');
         } else if (error.response) {
-          throw new Error(error.response.data?.message || 'Server error. Please try again.');
+          const errorMessage = error.response.data?.message || 'Server error. Please try again.';
+          throw new Error(errorMessage);
         } else if (error.request) {
-          throw new Error('Unable to connect to server. Please check your internet connection.');
+          throw new Error('Unable to connect to server. Please check your internet connection and try again.');
         }
       }
       throw new Error('An unexpected error occurred. Please try again.');
@@ -93,6 +112,11 @@ export const apiService = {
       );
       return response.data;
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.code === 'ECONNABORTED') {
+          throw new Error('Health check timed out - server may be starting up');
+        }
+      }
       throw new Error('Health check failed');
     }
   },

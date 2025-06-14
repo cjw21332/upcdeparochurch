@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import FormInput from './FormInput';
@@ -6,11 +6,13 @@ import RadioGroup from './RadioGroup';
 import CheckboxGroup from './CheckboxGroup';
 import SuccessModal from './SuccessModal';
 import { apiService, FormData } from '../services/api';
+import { AlertCircle, Wifi, WifiOff } from 'lucide-react';
 
 const FormSection: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string>('');
+  const [connectionStatus, setConnectionStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking');
   
   const { 
     register, 
@@ -24,6 +26,21 @@ const FormSection: React.FC = () => {
       infoInterests: [],
     }
   });
+
+  // Check backend connection on component mount
+  useEffect(() => {
+    const checkConnection = async () => {
+      try {
+        await apiService.checkHealth();
+        setConnectionStatus('connected');
+      } catch (error) {
+        console.warn('Backend connection check failed:', error);
+        setConnectionStatus('disconnected');
+      }
+    };
+
+    checkConnection();
+  }, []);
 
   const visitorTypeOptions = [
     { id: '1st-time', label: '1st Time Guest', value: '1st Time Guest' },
@@ -63,12 +80,19 @@ const FormSection: React.FC = () => {
         setIsModalOpen(true);
         reset();
         setSubmitError('');
+        setConnectionStatus('connected'); // Update connection status on successful submission
       } else {
         setSubmitError(response.message || 'Failed to submit form. Please try again.');
       }
     } catch (error) {
       console.error('❌ Form submission error:', error);
-      setSubmitError(error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.');
+      const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.';
+      setSubmitError(errorMessage);
+      
+      // Update connection status if it seems like a connection issue
+      if (errorMessage.includes('connect') || errorMessage.includes('timeout')) {
+        setConnectionStatus('disconnected');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -77,6 +101,31 @@ const FormSection: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
+        {/* Connection Status Indicator */}
+        {connectionStatus !== 'checking' && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`mb-4 p-3 rounded-lg flex items-center gap-2 text-sm ${
+              connectionStatus === 'connected' 
+                ? 'bg-green-50 text-green-700 border border-green-200' 
+                : 'bg-yellow-50 text-yellow-700 border border-yellow-200'
+            }`}
+          >
+            {connectionStatus === 'connected' ? (
+              <>
+                <Wifi size={16} />
+                <span>Connected to server</span>
+              </>
+            ) : (
+              <>
+                <WifiOff size={16} />
+                <span>Server connection slow - submissions may take longer</span>
+              </>
+            )}
+          </motion.div>
+        )}
+
         {/* Header with background image */}
         <div 
           className="relative bg-cover bg-center rounded-t-lg overflow-hidden"
@@ -108,8 +157,9 @@ const FormSection: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4"
+              className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4 flex items-start gap-2"
             >
+              <AlertCircle size={16} className="text-red-500 mt-0.5 flex-shrink-0" />
               <p className="text-red-600 text-sm">{submitError}</p>
             </motion.div>
           )}
