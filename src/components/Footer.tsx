@@ -65,7 +65,7 @@ const Footer: React.FC = () => {
           <div className="text-center">
             <h3 className="font-bold text-lg mb-1">UPC DEPARO CHURCH</h3>
             <p className="text-sm text-teal-100 mb-1">
-              Blk 5 Lot 17 Marigold Street Deparo, North Caloocan City
+              Block 9 Lot 17 Maranaw Street Deparo, North Caloocan City
             </p>
             <p className="text-sm text-teal-100">
               Contact No.: 0906 361 7717
