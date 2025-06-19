@@ -68,7 +68,7 @@ const Footer: React.FC = () => {
               Block 9 Lot 17 Maranaw Street Deparo, North Caloocan City
             </p>
             <p className="text-sm text-teal-100">
-              Contact No.: 0906 361 7717
+              Contact No.: 0966 361 7117
             </p>
           </div>
         </div>
