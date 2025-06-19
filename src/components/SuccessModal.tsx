@@ -1,99 +1,58 @@
-import React, { Fragment } from 'react';
-import { Dialog, Transition } from '@headlessui/react';
-import { motion } from 'framer-motion';
-import { X, CheckCircle } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { CheckCircle, X } from 'lucide-react';
 
 interface SuccessModalProps {
   isOpen: boolean;
-  setIsOpen: (isOpen: boolean) => void;
+  onClose: () => void;
 }
 
-const SuccessModal: React.FC<SuccessModalProps> = ({ isOpen, setIsOpen }) => {
+const SuccessModal: React.FC<SuccessModalProps> = ({ isOpen, onClose }) => {
+  useEffect(() => {
+    if (isOpen) {
+      const timer = setTimeout(() => {
+        onClose();
+      }, 5000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
   return (
-    <Transition appear show={isOpen} as={Fragment}>
-      <Dialog as="div" className="relative z-50" onClose={() => setIsOpen(false)}>
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-300"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-200"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      {/* Modal Container */}
+      <div className="bg-white rounded-lg shadow-2xl max-w-sm w-full relative transform transition-all duration-300 scale-100">
+        {/* Close Button */}
+        <button
+          onClick={onClose}
+          className="absolute top-3 right-3 text-gray-400 hover:text-gray-600 transition-colors duration-200 z-10"
         >
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
-        </Transition.Child>
-
-        <div className="fixed inset-0 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4 text-center">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-300"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-200"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <Dialog.Panel className="w-full max-w-md transform overflow-hidden bg-white rounded-2xl p-6 text-left align-middle shadow-xl transition-all">
-                <div className="flex items-center justify-center mb-4">
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                    className="w-16 h-16 bg-teal-500 rounded-full flex items-center justify-center"
-                  >
-                    <CheckCircle size={32} className="text-white" />
-                  </motion.div>
-                </div>
-
-                <Dialog.Title
-                  as="h3"
-                  className="text-2xl font-bold text-center text-gray-900 mb-2"
-                >
-                  Thank You!
-                </Dialog.Title>
-                
-                <div className="text-center mb-6">
-                  <p className="text-gray-600 leading-relaxed">
-                    We've received your information and we're excited to connect with you. 
-                    May God bless you abundantly!
-                  </p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <motion.button
-                    type="button"
-                    className="bg-teal-500 hover:bg-teal-600 text-white font-semibold py-2 px-6 rounded-md transition-all duration-300"
-                    onClick={() => setIsOpen(false)}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    Close
-                  </motion.button>
-                  
-                  <button
-                    type="button"
-                    className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 px-6 rounded-md transition-all duration-300"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    Submit Another
-                  </button>
-                </div>
-                
-                <button
-                  type="button"
-                  className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
-                  onClick={() => setIsOpen(false)}
-                >
-                  <X size={20} />
-                </button>
-              </Dialog.Panel>
-            </Transition.Child>
+          <X size={18} />
+        </button>
+        
+        {/* Modal Content */}
+        <div className="px-6 py-8 text-center">
+          {/* Success Icon */}
+          <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-6">
+            <CheckCircle className="h-10 w-10 text-green-600" />
           </div>
+          
+          {/* Success Title */}
+          <h3 className="text-xl font-semibold text-gray-900 mb-4">Success</h3>
+          
+          {/* Success Message */}
+          <p className="text-gray-600 text-sm leading-relaxed mb-6">
+            Check your email for a booking confirmation. We'll see you soon!
+          </p>
+          
+          {/* Auto-close Notice */}
+          <p className="text-xs text-gray-400">
+            This window will disappear in 5 seconds...
+          </p>
         </div>
-      </Dialog>
-    </Transition>
+      </div>
+    </div>
   );
 };
 
