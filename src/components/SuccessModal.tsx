@@ -43,7 +43,7 @@ const SuccessModal: React.FC<SuccessModalProps> = ({ isOpen, onClose }) => {
           
           {/* Success Message */}
           <p className="text-gray-600 text-sm leading-relaxed mb-6">
-            Check your email for a booking confirmation. We'll see you soon!
+            Thank you for being with us and sharing your information.
           </p>
           
           {/* Auto-close Notice */}
