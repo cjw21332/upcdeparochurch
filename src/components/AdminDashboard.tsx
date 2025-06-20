@@ -1,0 +1,575 @@
+import React, { useState, useMemo } from 'react';
+import { Search, Filter, Download, LogOut, Eye, EyeOff, X, Calendar, Users, Mail, Phone, ArrowLeft } from 'lucide-react';
+import PasswordModal from './PasswordModal';
+
+interface FormSubmission {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  guestStatus: '1st Time Guest' | 'Regular Attender';
+  birthdate: string;
+  date: string;
+  infoRequested: string[];
+  prayerRequest: string;
+}
+
+const mockData: FormSubmission[] = [
+  {
+    id: '1',
+    name: 'Dela Cruz, Juan Miguel N/A',
+    phone: '09123456789',
+    email: 'juan.delacruz@email.com',
+    address: 'Block 9 Lot 17 Maranaw St., Deparo, North Caloocan City',
+    guestStatus: '1st Time Guest',
+    birthdate: '01/15/1995',
+    date: '2025-01-15',
+    infoRequested: ['Becoming a Christian', 'Volunteer'],
+    prayerRequest: 'Please pray for my upcoming job interview and for God\'s guidance in my career decisions.'
+  },
+  {
+    id: '2',
+    name: 'Santos, Maria Elena Reyes',
+    phone: '09987654321',
+    email: 'maria.santos@gmail.com',
+    address: 'Unit 5B Tower 2 Greenfield Subdivision, Deparo, North Caloocan City',
+    guestStatus: 'Regular Attender',
+    birthdate: '03/22/1988',
+    date: '2025-01-14',
+    infoRequested: ['Small Group', 'Baptism & Counseling'],
+    prayerRequest: 'Pray for my family\'s health and for my children\'s education. Also pray for my husband\'s business.'
+  },
+  {
+    id: '3',
+    name: 'Garcia, Roberto Carlos Jr.',
+    phone: '09456789123',
+    email: 'roberto.garcia@yahoo.com',
+    address: 'Phase 3 Block 12 Lot 8 Villa Esperanza Subdivision, Deparo',
+    guestStatus: '1st Time Guest',
+    birthdate: '07/08/1992',
+    date: '2025-01-13',
+    infoRequested: ['Becoming a Christian'],
+    prayerRequest: 'Please pray for my spiritual journey and for wisdom in understanding God\'s word.'
+  },
+  {
+    id: '4',
+    name: 'Mendoza, Ana Cristina Lopez',
+    phone: '09321654987',
+    email: 'ana.mendoza@outlook.com',
+    address: 'Blk 15 Lot 23 Sampaguita Street, Deparo Village, North Caloocan',
+    guestStatus: 'Regular Attender',
+    birthdate: '11/30/1985',
+    date: '2025-01-12',
+    infoRequested: ['Volunteer', 'Small Group'],
+    prayerRequest: 'Pray for my mother\'s recovery from illness and for strength for our family during this difficult time.'
+  },
+  {
+    id: '5',
+    name: 'Reyes, Michael Angelo N/A',
+    phone: '09789123456',
+    email: 'michael.reyes@gmail.com',
+    address: 'Apartment 2A Rose Building, Marigold Street, Deparo',
+    guestStatus: '1st Time Guest',
+    birthdate: '05/17/1990',
+    date: '2025-01-11',
+    infoRequested: ['Baptism & Counseling', 'Becoming a Christian'],
+    prayerRequest: 'Please pray for my relationship with my girlfriend and for God\'s will in our future together.'
+  }
+];
+
+const AdminDashboard: React.FC = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [guestStatusFilter, setGuestStatusFilter] = useState<string>('All');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [sortBy, setSortBy] = useState('date-desc');
+  const [interestFilters, setInterestFilters] = useState<string[]>([]);
+  const [expandedPrayer, setExpandedPrayer] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+  };
+
+  const handleBackToForm = () => {
+    window.location.href = '/';
+  };
+
+  const handleInterestFilter = (interest: string) => {
+    setInterestFilters(prev => 
+      prev.includes(interest) 
+        ? prev.filter(i => i !== interest)
+        : [...prev, interest]
+    );
+  };
+
+  const filteredAndSortedData = useMemo(() => {
+    let filtered = mockData.filter(item => {
+      // Search filter
+      const searchMatch = searchTerm === '' || 
+        item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.phone.includes(searchTerm) ||
+        item.address.toLowerCase().includes(searchTerm.toLowerCase());
+
+      // Guest status filter
+      const statusMatch = guestStatusFilter === 'All' || item.guestStatus === guestStatusFilter;
+
+      // Date range filter
+      const itemDate = new Date(item.date);
+      const fromDate = dateFrom ? new Date(dateFrom) : null;
+      const toDate = dateTo ? new Date(dateTo) : null;
+      const dateMatch = (!fromDate || itemDate >= fromDate) && (!toDate || itemDate <= toDate);
+
+      // Interest filter
+      const interestMatch = interestFilters.length === 0 || 
+        interestFilters.some(filter => item.infoRequested.includes(filter));
+
+      return searchMatch && statusMatch && dateMatch && interestMatch;
+    });
+
+    // Sort
+    filtered.sort((a, b) => {
+      switch (sortBy) {
+        case 'name-asc':
+          return a.name.localeCompare(b.name);
+        case 'name-desc':
+          return b.name.localeCompare(a.name);
+        case 'date-asc':
+          return new Date(a.date).getTime() - new Date(b.date).getTime();
+        case 'date-desc':
+          return new Date(b.date).getTime() - new Date(a.date).getTime();
+        default:
+          return 0;
+      }
+    });
+
+    return filtered;
+  }, [searchTerm, guestStatusFilter, dateFrom, dateTo, sortBy, interestFilters]);
+
+  const paginatedData = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredAndSortedData.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredAndSortedData, currentPage]);
+
+  const totalPages = Math.ceil(filteredAndSortedData.length / itemsPerPage);
+
+  const exportToCSV = () => {
+    const headers = ['Name', 'Phone', 'Email', 'Guest Status', 'Birthdate', 'Date of Visit', 'Info Requested', 'Address', 'Prayer Request'];
+    const csvContent = [
+      headers.join(','),
+      ...filteredAndSortedData.map(item => [
+        `"${item.name}"`,
+        item.phone,
+        item.email,
+        `"${item.guestStatus}"`,
+        item.birthdate,
+        item.date,
+        `"${item.infoRequested.join('; ')}"`,
+        `"${item.address}"`,
+        `"${item.prayerRequest}"`
+      ].join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `upc-deparo-submissions-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: '2-digit',
+      day: '2-digit',
+      year: 'numeric'
+    });
+  };
+
+  const getInterestPillColor = (interest: string) => {
+    const colors = {
+      'Becoming a Christian': 'bg-blue-100 text-blue-800',
+      'Volunteer': 'bg-green-100 text-green-800',
+      'Small Group': 'bg-purple-100 text-purple-800',
+      'Baptism & Counseling': 'bg-orange-100 text-orange-800'
+    };
+    return colors[interest as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+  };
+
+  if (!isAuthenticated) {
+    return <PasswordModal onAuthenticate={() => setIsAuthenticated(true)} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-200 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <img 
+                src="/images/logo1.png" 
+                alt="UPC Deparo Church Logo" 
+                className="h-12 w-12 object-contain"
+              />
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">UPC Deparo Admin Dashboard</h1>
+                <p className="text-sm text-gray-600">View Submitted Form Data</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handleBackToForm}
+                className="flex items-center gap-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors duration-200"
+              >
+                <ArrowLeft size={16} />
+                Back to Form
+              </button>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200"
+              >
+                <LogOut size={16} />
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-teal-100 rounded-lg">
+                <Users className="w-5 h-5 text-teal-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Total Submissions</p>
+                <p className="text-2xl font-bold text-gray-900">{filteredAndSortedData.length}</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <Users className="w-5 h-5 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">First Time Guests</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {filteredAndSortedData.filter(item => item.guestStatus === '1st Time Guest').length}
+                </p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-green-100 rounded-lg">
+                <Users className="w-5 h-5 text-green-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Regular Attenders</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {filteredAndSortedData.filter(item => item.guestStatus === 'Regular Attender').length}
+                </p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-purple-100 rounded-lg">
+                <Mail className="w-5 h-5 text-purple-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Prayer Requests</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {filteredAndSortedData.filter(item => item.prayerRequest.trim() !== '').length}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Filter Section */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+          <div className="flex items-center gap-2 mb-4">
+            <Filter className="w-5 h-5 text-gray-600" />
+            <h2 className="text-lg font-semibold text-gray-900">Filters & Search</h2>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+            {/* Search */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <input
+                type="text"
+                placeholder="Search name, email, phone, address..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+              />
+            </div>
+
+            {/* Guest Status Filter */}
+            <select
+              value={guestStatusFilter}
+              onChange={(e) => setGuestStatusFilter(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+            >
+              <option value="All">All Guest Status</option>
+              <option value="1st Time Guest">1st Time Guest</option>
+              <option value="Regular Attender">Regular Attender</option>
+            </select>
+
+            {/* Date From */}
+            <div className="relative">
+              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                placeholder="From Date"
+              />
+            </div>
+
+            {/* Date To */}
+            <div className="relative">
+              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                placeholder="To Date"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Sort */}
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+            >
+              <option value="date-desc">Newest First</option>
+              <option value="date-asc">Oldest First</option>
+              <option value="name-asc">Name A-Z</option>
+              <option value="name-desc">Name Z-A</option>
+            </select>
+
+            {/* Export Button */}
+            <button
+              onClick={exportToCSV}
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors duration-200"
+            >
+              <Download size={16} />
+              Export CSV
+            </button>
+          </div>
+
+          {/* Interest Filters */}
+          <div className="mt-4">
+            <p className="text-sm font-medium text-gray-700 mb-2">Filter by Information Requested:</p>
+            <div className="flex flex-wrap gap-2">
+              {['Becoming a Christian', 'Volunteer', 'Small Group', 'Baptism & Counseling'].map(interest => (
+                <button
+                  key={interest}
+                  onClick={() => handleInterestFilter(interest)}
+                  className={`px-3 py-1 rounded-full text-sm transition-colors duration-200 ${
+                    interestFilters.includes(interest)
+                      ? 'bg-teal-500 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {interest}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Data Table */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Guest Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Birthdate</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Visit Date</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Info Requested</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Address</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prayer Request</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {paginatedData.map((item, index) => (
+                  <tr key={item.id} className={`hover:bg-gray-50 transition-colors duration-150 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}`}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">{item.name}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900">
+                        <div className="flex items-center gap-1 mb-1">
+                          <Phone className="w-3 h-3 text-gray-400" />
+                          <span>{item.phone}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Mail className="w-3 h-3 text-gray-400" />
+                          <span className="text-xs">{item.email}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                        item.guestStatus === '1st Time Guest' 
+                          ? 'bg-blue-100 text-blue-800' 
+                          : 'bg-green-100 text-green-800'
+                      }`}>
+                        {item.guestStatus}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {item.birthdate}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {formatDate(item.date)}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-wrap gap-1">
+                        {item.infoRequested.map(interest => (
+                          <span
+                            key={interest}
+                            className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getInterestPillColor(interest)}`}
+                          >
+                            {interest}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-900 max-w-xs">
+                      <div className="truncate" title={item.address}>
+                        {item.address}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-900 max-w-xs">
+                      {item.prayerRequest ? (
+                        <div>
+                          <div className={`${expandedPrayer === item.id ? '' : 'truncate'}`}>
+                            {item.prayerRequest}
+                          </div>
+                          {item.prayerRequest.length > 50 && (
+                            <button
+                              onClick={() => setExpandedPrayer(expandedPrayer === item.id ? null : item.id)}
+                              className="text-teal-600 hover:text-teal-800 text-xs mt-1 flex items-center gap-1"
+                            >
+                              {expandedPrayer === item.id ? (
+                                <>
+                                  <EyeOff className="w-3 h-3" />
+                                  Show less
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="w-3 h-3" />
+                                  Read more
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-gray-400 italic">No prayer request</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
+              <div className="flex items-center justify-between">
+                <div className="flex-1 flex justify-between sm:hidden">
+                  <button
+                    onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                    disabled={currentPage === 1}
+                    className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                    disabled={currentPage === totalPages}
+                    className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </div>
+                <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm text-gray-700">
+                      Showing <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span> to{' '}
+                      <span className="font-medium">
+                        {Math.min(currentPage * itemsPerPage, filteredAndSortedData.length)}
+                      </span>{' '}
+                      of <span className="font-medium">{filteredAndSortedData.length}</span> results
+                    </p>
+                  </div>
+                  <div>
+                    <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                      <button
+                        onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                        disabled={currentPage === 1}
+                        className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Previous
+                      </button>
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                        <button
+                          key={page}
+                          onClick={() => setCurrentPage(page)}
+                          className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                            page === currentPage
+                              ? 'z-10 bg-teal-50 border-teal-500 text-teal-600'
+                              : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                        disabled={currentPage === totalPages}
+                        className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Next
+                      </button>
+                    </nav>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AdminDashboard;
