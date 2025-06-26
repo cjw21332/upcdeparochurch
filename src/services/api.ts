@@ -46,7 +46,7 @@ class ApiService {
   ): Promise<ApiResponse<T>> {
     try {
       const url = `${API_BASE_URL}${endpoint}`;
-      console.log(`Making API request to: ${url}`);
+      console.log(`🌐 Making API request to: ${url}`);
       
       const response = await fetch(url, {
         headers: {
@@ -56,10 +56,10 @@ class ApiService {
         ...options,
       });
 
-      console.log(`API Response Status: ${response.status}`);
+      console.log(`📡 API Response Status: ${response.status}`);
       
       const data = await response.json();
-      console.log('API Response Data:', data);
+      console.log('📊 API Response Data:', data);
       
       if (!response.ok) {
         throw new Error(data.message || `HTTP error! status: ${response.status}`);
@@ -67,7 +67,7 @@ class ApiService {
 
       return data;
     } catch (error) {
-      console.error('API request failed:', error);
+      console.error('❌ API request failed:', error);
       return {
         status: 'error',
         message: error instanceof Error ? error.message : 'An unknown error occurred',
@@ -77,7 +77,7 @@ class ApiService {
   }
 
   async submitForm(formData: SubmissionData): Promise<ApiResponse> {
-    console.log('Submitting form data:', formData);
+    console.log('📝 Submitting form data:', formData);
     return this.makeRequest('/submit-form', {
       method: 'POST',
       body: JSON.stringify(formData),
@@ -105,6 +105,7 @@ class ApiService {
     const queryString = queryParams.toString();
     const endpoint = `/submissions${queryString ? `?${queryString}` : ''}`;
     
+    console.log('📋 Fetching submissions with params:', params);
     return this.makeRequest(endpoint);
   }
 
@@ -119,6 +120,7 @@ class ApiService {
   }
 
   async getStats(): Promise<ApiResponse> {
+    console.log('📊 Fetching statistics...');
     return this.makeRequest('/stats');
   }
 
@@ -128,15 +130,15 @@ class ApiService {
         ? 'https://upc-deparo-backend.onrender.com'  // REPLACE WITH YOUR ACTUAL RENDER URL
         : 'http://localhost:5000';
       
-      console.log(`Health check URL: ${baseUrl}/`);
+      console.log(`🏥 Health check URL: ${baseUrl}/`);
       
       const response = await fetch(`${baseUrl}/`);
       const data = await response.json();
       
-      console.log('Health check response:', data);
+      console.log('🏥 Health check response:', data);
       return data;
     } catch (error) {
-      console.error('Health check failed:', error);
+      console.error('❌ Health check failed:', error);
       return {
         status: 'error',
         message: 'Backend server is not running',

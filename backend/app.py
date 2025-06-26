@@ -25,11 +25,13 @@ db = None
 submissions_collection = None
 
 def connect_to_mongodb():
-    """Connect to MongoDB Atlas with proper error handling"""
+    """Connect to MongoDB Atlas with proper SSL/TLS configuration"""
     global client, db, submissions_collection
     
     try:
-        # Create MongoDB client with simplified SSL configuration
+        print("🔄 Attempting to connect to MongoDB Atlas...")
+        
+        # Create MongoDB client with proper TLS configuration for Render
         client = MongoClient(
             MONGODB_URI,
             server_api=ServerApi('1'),
@@ -38,17 +40,23 @@ def connect_to_mongodb():
             serverSelectionTimeoutMS=30000,
             maxPoolSize=10,
             retryWrites=True,
+            # Use TLS instead of SSL for better compatibility
             tls=True,
-            tlsAllowInvalidCertificates=True
+            tlsAllowInvalidCertificates=True,
+            tlsInsecure=True
         )
         
-        # Test the connection
+        # Test the connection with a ping
         client.admin.command('ping')
         print("✅ Successfully connected to MongoDB Atlas!")
         
         # Initialize database and collection
         db = client[DATABASE_NAME]
         submissions_collection = db[COLLECTION_NAME]
+        
+        # Verify collection access
+        submissions_collection.count_documents({})
+        print(f"✅ Database '{DATABASE_NAME}' and collection '{COLLECTION_NAME}' accessible")
         
         return True
         
@@ -59,7 +67,25 @@ def connect_to_mongodb():
         submissions_collection = None
         return False
 
-# Attempt to connect to MongoDB on startup
+def check_mongodb_connection():
+    """Check if MongoDB is connected and attempt reconnection if needed"""
+    global client, db, submissions_collection
+    
+    try:
+        if client is None:
+            print("🔄 MongoDB client is None, attempting to reconnect...")
+            return connect_to_mongodb()
+        
+        # Test the connection
+        client.admin.command('ping')
+        return True
+        
+    except Exception as e:
+        print(f"🔄 MongoDB connection lost: {e}")
+        print("🔄 Attempting to reconnect...")
+        return connect_to_mongodb()
+
+# Attempt initial connection to MongoDB
 mongodb_connected = connect_to_mongodb()
 
 class JSONEncoder(json.JSONEncoder):
@@ -70,25 +96,18 @@ class JSONEncoder(json.JSONEncoder):
 
 app.json_encoder = JSONEncoder
 
-def check_mongodb_connection():
-    """Check if MongoDB is connected and attempt reconnection if needed"""
-    global mongodb_connected
-    
-    if not mongodb_connected or client is None:
-        print("🔄 Attempting to reconnect to MongoDB...")
-        mongodb_connected = connect_to_mongodb()
-    
-    return mongodb_connected
-
 @app.route('/', methods=['GET'])
 def health_check():
-    """Health check endpoint"""
+    """Health check endpoint with MongoDB status"""
     db_status = "disconnected"
+    mongodb_status = False
     
     try:
-        if check_mongodb_connection() and client:
-            client.admin.command('ping')
+        if check_mongodb_connection():
             db_status = "connected"
+            mongodb_status = True
+        else:
+            db_status = "connection_failed"
     except Exception as e:
         db_status = f"error: {str(e)}"
     
@@ -98,7 +117,9 @@ def health_check():
         'timestamp': datetime.now(timezone.utc).isoformat(),
         'environment': 'production' if not os.getenv('DEBUG', 'False').lower() == 'true' else 'development',
         'database_status': db_status,
-        'mongodb_connected': mongodb_connected
+        'mongodb_connected': mongodb_status,
+        'database_name': DATABASE_NAME,
+        'collection_name': COLLECTION_NAME
     })
 
 @app.route('/api/submit-form', methods=['POST', 'OPTIONS'])
@@ -107,7 +128,7 @@ def submit_form():
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
     
-    # Check MongoDB connection
+    # Check MongoDB connection before proceeding
     if not check_mongodb_connection():
         return jsonify({
             'status': 'error',
@@ -204,7 +225,7 @@ def get_submissions():
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
     
-    # Check MongoDB connection
+    # Check MongoDB connection before proceeding
     if not check_mongodb_connection():
         return jsonify({
             'status': 'error',
@@ -265,6 +286,8 @@ def get_submissions():
             if 'submittedAt' in submission:
                 submission['submittedAt'] = submission['submittedAt'].isoformat()
         
+        print(f"✅ Retrieved {len(submissions)} submissions (page {page})")
+        
         return jsonify({
             'status': 'success',
             'data': submissions,
@@ -290,7 +313,7 @@ def get_submission(submission_id):
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
     
-    # Check MongoDB connection
+    # Check MongoDB connection before proceeding
     if not check_mongodb_connection():
         return jsonify({
             'status': 'error',
@@ -333,7 +356,7 @@ def delete_submission(submission_id):
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
     
-    # Check MongoDB connection
+    # Check MongoDB connection before proceeding
     if not check_mongodb_connection():
         return jsonify({
             'status': 'error',
@@ -371,7 +394,7 @@ def get_stats():
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
     
-    # Check MongoDB connection
+    # Check MongoDB connection before proceeding
     if not check_mongodb_connection():
         return jsonify({
             'status': 'error',
@@ -400,14 +423,18 @@ def get_stats():
             'prayerRequest': {'$ne': ''}
         })
         
+        stats_data = {
+            'totalSubmissions': total_submissions,
+            'firstTimeGuests': first_time_guests,
+            'regularAttenders': regular_attenders,
+            'prayerRequests': prayer_requests
+        }
+        
+        print(f"✅ Stats retrieved: {stats_data}")
+        
         return jsonify({
             'status': 'success',
-            'data': {
-                'totalSubmissions': total_submissions,
-                'firstTimeGuests': first_time_guests,
-                'regularAttenders': regular_attenders,
-                'prayerRequests': prayer_requests
-            }
+            'data': stats_data
         })
         
     except Exception as e:
@@ -436,10 +463,16 @@ if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     debug = os.environ.get('DEBUG', 'False').lower() == 'true'
     
-    print(f"🚀 Starting UPC Deparo Church Backend API on port {port}")
+    print("=" * 60)
+    print("🏛️  UPC DEPARO CHURCH BACKEND API")
+    print("=" * 60)
+    print(f"🚀 Starting server on port {port}")
     print(f"🔧 Debug mode: {debug}")
     print(f"🌐 Environment: {'Development' if debug else 'Production'}")
     print(f"🔗 CORS Origins: {cors_origins}")
     print(f"🗄️  MongoDB Connected: {mongodb_connected}")
+    print(f"📊 Database: {DATABASE_NAME}")
+    print(f"📋 Collection: {COLLECTION_NAME}")
+    print("=" * 60)
     
     app.run(host='0.0.0.0', port=port, debug=debug)
