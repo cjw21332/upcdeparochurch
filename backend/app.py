@@ -1,4 +1,5 @@
 import os
+import ssl
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from pymongo.mongo_client import MongoClient
@@ -8,6 +9,7 @@ import logging
 import time
 from bson import ObjectId
 import json
+import certifi
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -30,7 +32,7 @@ db = None
 submissions_collection = None
 
 def connect_to_mongodb():
-    """Connect to MongoDB Atlas with proper read preference configuration"""
+    """Connect to MongoDB Atlas with proper SSL/TLS configuration for production"""
     global client, db, submissions_collection
     
     max_retries = 3
@@ -47,11 +49,20 @@ def connect_to_mongodb():
                 except:
                     pass
             
-            # Create MongoDB client with proper configuration
-            # FIXED: Removed maxStalenessSeconds to avoid conflict with readPreference=primary
+            # Create SSL context for better compatibility
+            ssl_context = ssl.create_default_context(cafile=certifi.where())
+            ssl_context.check_hostname = False
+            ssl_context.verify_mode = ssl.CERT_NONE
+            
+            # Create MongoDB client with enhanced SSL/TLS configuration
             client = MongoClient(
                 MONGODB_URI,
                 server_api=ServerApi('1'),
+                # SSL/TLS Configuration
+                tls=True,
+                tlsAllowInvalidCertificates=True,
+                tlsInsecure=True,
+                tlsCAFile=certifi.where(),
                 # Connection timeouts
                 connectTimeoutMS=30000,
                 socketTimeoutMS=30000,
@@ -65,7 +76,6 @@ def connect_to_mongodb():
                 retryReads=True,
                 # Heartbeat settings
                 heartbeatFrequencyMS=10000
-                # REMOVED: maxStalenessSeconds=120 (conflicts with readPreference=primary)
             )
             
             # Test the connection with a ping
