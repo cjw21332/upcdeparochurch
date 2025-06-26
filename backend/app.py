@@ -30,7 +30,7 @@ db = None
 submissions_collection = None
 
 def connect_to_mongodb():
-    """Connect to MongoDB Atlas with simplified configuration"""
+    """Connect to MongoDB Atlas with proper read preference configuration"""
     global client, db, submissions_collection
     
     max_retries = 3
@@ -47,7 +47,8 @@ def connect_to_mongodb():
                 except:
                     pass
             
-            # Create MongoDB client with simplified settings - NO CONFLICTING TLS OPTIONS
+            # Create MongoDB client with proper configuration
+            # FIXED: Removed maxStalenessSeconds to avoid conflict with readPreference=primary
             client = MongoClient(
                 MONGODB_URI,
                 server_api=ServerApi('1'),
@@ -63,9 +64,8 @@ def connect_to_mongodb():
                 retryWrites=True,
                 retryReads=True,
                 # Heartbeat settings
-                heartbeatFrequencyMS=10000,
-                maxStalenessSeconds=120
-                # REMOVED: All TLS-related parameters that were causing conflicts
+                heartbeatFrequencyMS=10000
+                # REMOVED: maxStalenessSeconds=120 (conflicts with readPreference=primary)
             )
             
             # Test the connection with a ping
