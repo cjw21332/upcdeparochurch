@@ -7,6 +7,12 @@ from datetime import datetime, timezone
 import ssl
 from bson import ObjectId
 import json
+import logging
+import time
+
+# Set up logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
@@ -25,47 +31,73 @@ db = None
 submissions_collection = None
 
 def connect_to_mongodb():
-    """Connect to MongoDB Atlas with proper SSL/TLS configuration"""
+    """Connect to MongoDB Atlas with enhanced error handling and retry logic"""
     global client, db, submissions_collection
     
-    try:
-        print("🔄 Attempting to connect to MongoDB Atlas...")
-        
-        # Create MongoDB client with proper TLS configuration for Render
-        client = MongoClient(
-            MONGODB_URI,
-            server_api=ServerApi('1'),
-            connectTimeoutMS=30000,
-            socketTimeoutMS=30000,
-            serverSelectionTimeoutMS=30000,
-            maxPoolSize=10,
-            retryWrites=True,
-            # Use TLS instead of SSL for better compatibility
-            tls=True,
-            tlsAllowInvalidCertificates=True,
-            tlsInsecure=True
-        )
-        
-        # Test the connection with a ping
-        client.admin.command('ping')
-        print("✅ Successfully connected to MongoDB Atlas!")
-        
-        # Initialize database and collection
-        db = client[DATABASE_NAME]
-        submissions_collection = db[COLLECTION_NAME]
-        
-        # Verify collection access
-        submissions_collection.count_documents({})
-        print(f"✅ Database '{DATABASE_NAME}' and collection '{COLLECTION_NAME}' accessible")
-        
-        return True
-        
-    except Exception as e:
-        print(f"❌ Error connecting to MongoDB: {e}")
-        client = None
-        db = None
-        submissions_collection = None
-        return False
+    max_retries = 3
+    retry_delay = 2
+    
+    for attempt in range(max_retries):
+        try:
+            logger.info(f"🔄 Attempting to connect to MongoDB Atlas (attempt {attempt + 1}/{max_retries})...")
+            
+            # Close existing connection if any
+            if client:
+                try:
+                    client.close()
+                except:
+                    pass
+            
+            # Create MongoDB client with optimized settings for Render
+            client = MongoClient(
+                MONGODB_URI,
+                server_api=ServerApi('1'),
+                # Connection timeouts
+                connectTimeoutMS=30000,
+                socketTimeoutMS=30000,
+                serverSelectionTimeoutMS=30000,
+                # Connection pool settings
+                maxPoolSize=10,
+                minPoolSize=1,
+                maxIdleTimeMS=30000,
+                # Retry settings
+                retryWrites=True,
+                retryReads=True,
+                # TLS/SSL settings for Render compatibility
+                tls=True,
+                tlsAllowInvalidCertificates=True,
+                tlsInsecure=True,
+                # Additional settings
+                heartbeatFrequencyMS=10000,
+                maxStalenessSeconds=120
+            )
+            
+            # Test the connection with a ping
+            client.admin.command('ping')
+            logger.info("✅ Successfully connected to MongoDB Atlas!")
+            
+            # Initialize database and collection
+            db = client[DATABASE_NAME]
+            submissions_collection = db[COLLECTION_NAME]
+            
+            # Verify collection access with a simple count operation
+            count = submissions_collection.count_documents({})
+            logger.info(f"✅ Database '{DATABASE_NAME}' and collection '{COLLECTION_NAME}' accessible. Documents: {count}")
+            
+            return True
+            
+        except Exception as e:
+            logger.error(f"❌ MongoDB connection attempt {attempt + 1} failed: {e}")
+            if attempt < max_retries - 1:
+                logger.info(f"⏳ Retrying in {retry_delay} seconds...")
+                time.sleep(retry_delay)
+                retry_delay *= 2  # Exponential backoff
+            else:
+                logger.error("❌ All MongoDB connection attempts failed")
+                client = None
+                db = None
+                submissions_collection = None
+                return False
 
 def check_mongodb_connection():
     """Check if MongoDB is connected and attempt reconnection if needed"""
@@ -73,19 +105,26 @@ def check_mongodb_connection():
     
     try:
         if client is None:
-            print("🔄 MongoDB client is None, attempting to reconnect...")
+            logger.info("🔄 MongoDB client is None, attempting to reconnect...")
             return connect_to_mongodb()
         
-        # Test the connection
+        # Test the connection with a quick ping
         client.admin.command('ping')
+        
+        # Verify collection is accessible
+        if submissions_collection is None:
+            db = client[DATABASE_NAME]
+            submissions_collection = db[COLLECTION_NAME]
+        
         return True
         
     except Exception as e:
-        print(f"🔄 MongoDB connection lost: {e}")
-        print("🔄 Attempting to reconnect...")
+        logger.error(f"🔄 MongoDB connection lost: {e}")
+        logger.info("🔄 Attempting to reconnect...")
         return connect_to_mongodb()
 
 # Attempt initial connection to MongoDB
+logger.info("🚀 Starting UPC Deparo Church Backend API...")
 mongodb_connected = connect_to_mongodb()
 
 class JSONEncoder(json.JSONEncoder):
@@ -98,20 +137,36 @@ app.json_encoder = JSONEncoder
 
 @app.route('/', methods=['GET'])
 def health_check():
-    """Health check endpoint with MongoDB status"""
+    """Enhanced health check endpoint with detailed MongoDB status"""
     db_status = "disconnected"
     mongodb_status = False
+    connection_details = {}
     
     try:
         if check_mongodb_connection():
             db_status = "connected"
             mongodb_status = True
+            # Get additional connection info
+            try:
+                server_info = client.server_info()
+                connection_details = {
+                    "server_version": server_info.get("version", "unknown"),
+                    "database_name": DATABASE_NAME,
+                    "collection_name": COLLECTION_NAME
+                }
+                # Test collection access
+                doc_count = submissions_collection.count_documents({})
+                connection_details["document_count"] = doc_count
+            except Exception as e:
+                logger.warning(f"Could not get server details: {e}")
         else:
             db_status = "connection_failed"
+            connection_details = {"error": "Failed to establish connection"}
     except Exception as e:
         db_status = f"error: {str(e)}"
+        connection_details = {"error": str(e)}
     
-    return jsonify({
+    response_data = {
         'status': 'success',
         'message': 'UPC Deparo Church Backend API is running',
         'timestamp': datetime.now(timezone.utc).isoformat(),
@@ -119,8 +174,12 @@ def health_check():
         'database_status': db_status,
         'mongodb_connected': mongodb_status,
         'database_name': DATABASE_NAME,
-        'collection_name': COLLECTION_NAME
-    })
+        'collection_name': COLLECTION_NAME,
+        'connection_details': connection_details
+    }
+    
+    logger.info(f"Health check response: {response_data}")
+    return jsonify(response_data)
 
 @app.route('/api/submit-form', methods=['POST', 'OPTIONS'])
 def submit_form():
@@ -130,6 +189,7 @@ def submit_form():
     
     # Check MongoDB connection before proceeding
     if not check_mongodb_connection():
+        logger.error("Database connection unavailable for form submission")
         return jsonify({
             'status': 'error',
             'message': 'Database connection unavailable. Please try again later.'
@@ -144,6 +204,8 @@ def submit_form():
                 'status': 'error',
                 'message': 'No data provided'
             }), 400
+        
+        logger.info(f"Received form submission: {form_data.get('email', 'unknown')}")
         
         # Validate required fields
         required_fields = ['surname', 'firstName', 'middleName', 'suffix', 'address', 
@@ -198,7 +260,7 @@ def submit_form():
         result = submissions_collection.insert_one(document)
         
         if result.inserted_id:
-            print(f"✅ Form submitted successfully with ID: {result.inserted_id}")
+            logger.info(f"✅ Form submitted successfully with ID: {result.inserted_id}")
             return jsonify({
                 'status': 'success',
                 'message': 'Form submitted successfully',
@@ -206,13 +268,14 @@ def submit_form():
                 'timestamp': datetime.now(timezone.utc).isoformat()
             }), 201
         else:
+            logger.error("Failed to insert document into MongoDB")
             return jsonify({
                 'status': 'error',
                 'message': 'Failed to save form data'
             }), 500
             
     except Exception as e:
-        print(f"❌ Error in submit_form: {str(e)}")
+        logger.error(f"❌ Error in submit_form: {str(e)}")
         return jsonify({
             'status': 'error',
             'message': 'Internal server error',
@@ -227,6 +290,7 @@ def get_submissions():
     
     # Check MongoDB connection before proceeding
     if not check_mongodb_connection():
+        logger.error("Database connection unavailable for getting submissions")
         return jsonify({
             'status': 'error',
             'message': 'Database connection unavailable. Please try again later.'
@@ -240,6 +304,8 @@ def get_submissions():
         guest_status = request.args.get('guestStatus', '')
         date_from = request.args.get('dateFrom', '')
         date_to = request.args.get('dateTo', '')
+        
+        logger.info(f"Getting submissions - page: {page}, limit: {limit}, search: '{search}'")
         
         # Build query
         query = {'status': 'active'}
@@ -271,6 +337,7 @@ def get_submissions():
         
         # Get total count
         total_count = submissions_collection.count_documents(query)
+        logger.info(f"Total documents matching query: {total_count}")
         
         # Get submissions with pagination
         submissions = list(submissions_collection.find(query)
@@ -286,7 +353,7 @@ def get_submissions():
             if 'submittedAt' in submission:
                 submission['submittedAt'] = submission['submittedAt'].isoformat()
         
-        print(f"✅ Retrieved {len(submissions)} submissions (page {page})")
+        logger.info(f"✅ Retrieved {len(submissions)} submissions (page {page})")
         
         return jsonify({
             'status': 'success',
@@ -300,7 +367,7 @@ def get_submissions():
         })
         
     except Exception as e:
-        print(f"❌ Error in get_submissions: {str(e)}")
+        logger.error(f"❌ Error in get_submissions: {str(e)}")
         return jsonify({
             'status': 'error',
             'message': 'Failed to fetch submissions',
@@ -343,7 +410,7 @@ def get_submission(submission_id):
         })
         
     except Exception as e:
-        print(f"❌ Error in get_submission: {str(e)}")
+        logger.error(f"❌ Error in get_submission: {str(e)}")
         return jsonify({
             'status': 'error',
             'message': 'Failed to fetch submission',
@@ -381,7 +448,7 @@ def delete_submission(submission_id):
             }), 404
             
     except Exception as e:
-        print(f"❌ Error in delete_submission: {str(e)}")
+        logger.error(f"❌ Error in delete_submission: {str(e)}")
         return jsonify({
             'status': 'error',
             'message': 'Failed to delete submission',
@@ -396,6 +463,7 @@ def get_stats():
     
     # Check MongoDB connection before proceeding
     if not check_mongodb_connection():
+        logger.error("Database connection unavailable for getting stats")
         return jsonify({
             'status': 'error',
             'message': 'Database connection unavailable. Please try again later.'
@@ -430,7 +498,7 @@ def get_stats():
             'prayerRequests': prayer_requests
         }
         
-        print(f"✅ Stats retrieved: {stats_data}")
+        logger.info(f"✅ Stats retrieved: {stats_data}")
         
         return jsonify({
             'status': 'success',
@@ -438,7 +506,7 @@ def get_stats():
         })
         
     except Exception as e:
-        print(f"❌ Error in get_stats: {str(e)}")
+        logger.error(f"❌ Error in get_stats: {str(e)}")
         return jsonify({
             'status': 'error',
             'message': 'Failed to fetch statistics',

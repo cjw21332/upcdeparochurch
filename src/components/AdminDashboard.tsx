@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, Filter, Download, LogOut, Eye, EyeOff, X, Calendar, Users, Mail, Phone, ArrowLeft, Loader2, RefreshCw, AlertCircle } from 'lucide-react';
+import { Search, Filter, Download, LogOut, Eye, EyeOff, X, Calendar, Users, Mail, Phone, ArrowLeft, Loader2, RefreshCw, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
 import PasswordModal from './PasswordModal';
 import { apiService } from '../services/api';
 
@@ -49,6 +49,7 @@ const AdminDashboard: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalSubmissions, setTotalSubmissions] = useState(0);
   const [connectionStatus, setConnectionStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking');
+  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
 
   // Check backend connection on mount
   useEffect(() => {
@@ -67,20 +68,37 @@ const AdminDashboard: React.FC = () => {
 
   const checkBackendConnection = async () => {
     setConnectionStatus('checking');
+    setError(null);
+    
     try {
+      console.log('🔍 Checking backend connection...');
       const response = await apiService.healthCheck();
+      
+      console.log('🏥 Health check response:', response);
+      
       if (response.status === 'success') {
-        setConnectionStatus('connected');
-        console.log('✅ Backend connection successful');
+        // Check if database is actually connected
+        if (response.database_status === 'connected' && response.mongodb_connected === true) {
+          setConnectionStatus('connected');
+          setError(null);
+          console.log('✅ Backend and database connection successful');
+        } else {
+          setConnectionStatus('disconnected');
+          setError(`Database connection failed: ${response.database_status}`);
+          console.error('❌ Database connection failed:', response.database_status);
+        }
       } else {
         setConnectionStatus('disconnected');
-        setError('Backend server is not responding properly');
+        setError(response.message || 'Backend server is not responding properly');
+        console.error('❌ Backend health check failed:', response.message);
       }
     } catch (err) {
       setConnectionStatus('disconnected');
       setError('Cannot connect to backend server');
-      console.error('Backend connection failed:', err);
+      console.error('❌ Backend connection failed:', err);
     }
+    
+    setLastRefresh(new Date());
   };
 
   const fetchSubmissions = async () => {
@@ -97,7 +115,7 @@ const AdminDashboard: React.FC = () => {
         dateTo: dateTo,
       };
 
-      console.log('Fetching submissions with params:', params);
+      console.log('📋 Fetching submissions with params:', params);
       const response = await apiService.getSubmissions(params);
       
       if (response.status === 'success' && response.data) {
@@ -133,16 +151,25 @@ const AdminDashboard: React.FC = () => {
           setTotalSubmissions(response.pagination.total);
         }
 
-        console.log(`✅ Fetched ${fetchedSubmissions.length} submissions`);
+        console.log(`✅ Fetched ${fetchedSubmissions.length} submissions successfully`);
+        setError(null);
       } else {
-        setError(response.message || 'Failed to fetch submissions');
+        const errorMessage = response.message || 'Failed to fetch submissions';
+        setError(errorMessage);
         setSubmissions([]);
-        console.error('Failed to fetch submissions:', response.message);
+        console.error('❌ Failed to fetch submissions:', errorMessage);
+        
+        // If it's a database connection error, update connection status
+        if (errorMessage.includes('Database connection unavailable')) {
+          setConnectionStatus('disconnected');
+        }
       }
     } catch (err) {
-      setError('Failed to connect to server. Please check your internet connection.');
+      const errorMessage = 'Failed to connect to server. Please check your internet connection.';
+      setError(errorMessage);
       setSubmissions([]);
-      console.error('Error fetching submissions:', err);
+      setConnectionStatus('disconnected');
+      console.error('❌ Error fetching submissions:', err);
     } finally {
       setLoading(false);
     }
@@ -150,22 +177,28 @@ const AdminDashboard: React.FC = () => {
 
   const fetchStats = async () => {
     try {
-      console.log('Fetching stats...');
+      console.log('📊 Fetching stats...');
       const response = await apiService.getStats();
       
       if (response.status === 'success' && response.data) {
         setStats(response.data);
         console.log('✅ Stats fetched successfully:', response.data);
       } else {
-        console.error('Failed to fetch stats:', response.message);
+        console.error('❌ Failed to fetch stats:', response.message);
+        // If it's a database connection error, update connection status
+        if (response.message?.includes('Database connection unavailable')) {
+          setConnectionStatus('disconnected');
+        }
       }
     } catch (err) {
-      console.error('Error fetching stats:', err);
+      console.error('❌ Error fetching stats:', err);
+      setConnectionStatus('disconnected');
     }
   };
 
   const handleRefresh = () => {
     console.log('🔄 Refreshing data...');
+    setError(null);
     checkBackendConnection();
   };
 
@@ -230,6 +263,39 @@ const AdminDashboard: React.FC = () => {
     return colors[interest as keyof typeof colors] || 'bg-gray-100 text-gray-800';
   };
 
+  const getConnectionStatusIcon = () => {
+    switch (connectionStatus) {
+      case 'connected':
+        return <CheckCircle className="w-4 h-4 text-green-600" />;
+      case 'disconnected':
+        return <XCircle className="w-4 h-4 text-red-600" />;
+      default:
+        return <Loader2 className="w-4 h-4 text-yellow-600 animate-spin" />;
+    }
+  };
+
+  const getConnectionStatusText = () => {
+    switch (connectionStatus) {
+      case 'connected':
+        return 'Connected';
+      case 'disconnected':
+        return 'Disconnected';
+      default:
+        return 'Checking...';
+    }
+  };
+
+  const getConnectionStatusColor = () => {
+    switch (connectionStatus) {
+      case 'connected':
+        return 'bg-green-100 text-green-800';
+      case 'disconnected':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-yellow-100 text-yellow-800';
+    }
+  };
+
   if (!isAuthenticated) {
     return <PasswordModal onAuthenticate={() => setIsAuthenticated(true)} />;
   }
@@ -248,21 +314,14 @@ const AdminDashboard: React.FC = () => {
               />
               <div>
                 <h1 className="text-2xl font-bold text-gray-900">UPC Deparo Admin Dashboard</h1>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-4">
                   <p className="text-sm text-gray-600">View Submitted Form Data</p>
-                  <div className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
-                    connectionStatus === 'connected' ? 'bg-green-100 text-green-800' :
-                    connectionStatus === 'disconnected' ? 'bg-red-100 text-red-800' :
-                    'bg-yellow-100 text-yellow-800'
-                  }`}>
-                    <div className={`w-2 h-2 rounded-full ${
-                      connectionStatus === 'connected' ? 'bg-green-500' :
-                      connectionStatus === 'disconnected' ? 'bg-red-500' :
-                      'bg-yellow-500'
-                    }`}></div>
-                    {connectionStatus === 'connected' ? 'Connected' :
-                     connectionStatus === 'disconnected' ? 'Disconnected' :
-                     'Checking...'}
+                  <div className={`flex items-center gap-2 text-xs px-3 py-1 rounded-full ${getConnectionStatusColor()}`}>
+                    {getConnectionStatusIcon()}
+                    <span>{getConnectionStatusText()}</span>
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    Last refresh: {lastRefresh.toLocaleTimeString()}
                   </div>
                 </div>
               </div>
@@ -304,7 +363,7 @@ const AdminDashboard: React.FC = () => {
               <p className="text-red-800 font-medium">Backend Connection Error</p>
             </div>
             <p className="text-red-700 mt-1">
-              Cannot connect to the backend server. Please check if the backend is deployed and running properly.
+              {error || 'Cannot connect to the backend server. Please check if the backend is deployed and running properly.'}
             </p>
             <button
               onClick={handleRefresh}

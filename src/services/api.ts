@@ -1,7 +1,7 @@
 // API service for communicating with the backend
 // Production API URL - UPDATE THIS WITH YOUR ACTUAL RENDER URL AFTER DEPLOYMENT
 const API_BASE_URL = import.meta.env.PROD 
-  ? 'https://upc-deparo-backend.onrender.com/api'  // REPLACE WITH YOUR ACTUAL RENDER URL
+  ? 'https://upc-deparo-backend.onrender.com/api'  // Updated with the correct URL from console logs
   : 'http://localhost:5000/api';
 
 export interface ApiResponse<T = any> {
@@ -127,7 +127,7 @@ class ApiService {
   async healthCheck(): Promise<ApiResponse> {
     try {
       const baseUrl = import.meta.env.PROD 
-        ? 'https://upc-deparo-backend.onrender.com'  // REPLACE WITH YOUR ACTUAL RENDER URL
+        ? 'https://upc-deparo-backend.onrender.com'  // Updated with the correct URL from console logs
         : 'http://localhost:5000';
       
       console.log(`🏥 Health check URL: ${baseUrl}/`);
