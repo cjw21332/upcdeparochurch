@@ -4,11 +4,10 @@ from flask_cors import CORS
 from pymongo.mongo_client import MongoClient
 from pymongo.server_api import ServerApi
 from datetime import datetime, timezone
-import ssl
-from bson import ObjectId
-import json
 import logging
 import time
+from bson import ObjectId
+import json
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -31,7 +30,7 @@ db = None
 submissions_collection = None
 
 def connect_to_mongodb():
-    """Connect to MongoDB Atlas with enhanced error handling and retry logic"""
+    """Connect to MongoDB Atlas with simplified configuration"""
     global client, db, submissions_collection
     
     max_retries = 3
@@ -48,7 +47,7 @@ def connect_to_mongodb():
                 except:
                     pass
             
-            # Create MongoDB client with optimized settings for Render
+            # Create MongoDB client with simplified settings - NO CONFLICTING TLS OPTIONS
             client = MongoClient(
                 MONGODB_URI,
                 server_api=ServerApi('1'),
@@ -63,13 +62,10 @@ def connect_to_mongodb():
                 # Retry settings
                 retryWrites=True,
                 retryReads=True,
-                # TLS/SSL settings for Render compatibility
-                tls=True,
-                tlsAllowInvalidCertificates=True,
-                tlsInsecure=True,
-                # Additional settings
+                # Heartbeat settings
                 heartbeatFrequencyMS=10000,
                 maxStalenessSeconds=120
+                # REMOVED: All TLS-related parameters that were causing conflicts
             )
             
             # Test the connection with a ping
