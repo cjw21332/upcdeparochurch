@@ -135,4 +135,5 @@ button:active {
 .checkmark-animation {
   stroke-dasharray: 50;
   animation: checkmark 0.5s ease-in-out forwards;
+  -webkit-animation: checkmark 0.5s ease-in-out forwards;
 }

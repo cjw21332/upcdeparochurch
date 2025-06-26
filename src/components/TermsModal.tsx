@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, Loader2 } from 'lucide-react';
 
 interface TermsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAccept: () => void;
+  isSubmitting?: boolean;
 }
 
-const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose, onAccept }) => {
+const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose, onAccept, isSubmitting = false }) => {
   const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
   const [isAccepted, setIsAccepted] = useState(false);
 
@@ -26,7 +27,7 @@ const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose, onAccept }) =>
   };
 
   const handleAccept = () => {
-    if (isAccepted) {
+    if (isAccepted && !isSubmitting) {
       onAccept();
     }
   };
@@ -38,12 +39,14 @@ const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose, onAccept }) =>
       <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between p-6 border-b">
           <h2 className="text-xl font-semibold text-gray-900">Terms and Conditions</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors duration-200"
-          >
-            <X size={24} />
-          </button>
+          {!isSubmitting && (
+            <button
+              onClick={onClose}
+              className="text-gray-400 hover:text-gray-600 transition-colors duration-200"
+            >
+              <X size={24} />
+            </button>
+          )}
         </div>
         
         <div 
@@ -178,12 +181,12 @@ const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose, onAccept }) =>
               id="accept-terms"
               checked={isAccepted}
               onChange={(e) => setIsAccepted(e.target.checked)}
-              disabled={!hasScrolledToBottom}
+              disabled={!hasScrolledToBottom || isSubmitting}
               className="h-4 w-4 text-teal-600 focus:ring-teal-500 border-gray-300 rounded disabled:opacity-50"
             />
             <label 
               htmlFor="accept-terms" 
-              className={`ml-2 text-sm ${hasScrolledToBottom ? 'text-gray-900' : 'text-gray-400'}`}
+              className={`ml-2 text-sm ${hasScrolledToBottom && !isSubmitting ? 'text-gray-900' : 'text-gray-400'}`}
             >
               I accept and agree to the Terms and Conditions.
             </label>
@@ -192,16 +195,18 @@ const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose, onAccept }) =>
           <div className="flex justify-between">
             <button
               onClick={onClose}
-              className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200"
+              disabled={isSubmitting}
+              className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
             <button
               onClick={handleAccept}
-              disabled={!isAccepted}
-              className="px-6 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+              disabled={!isAccepted || isSubmitting}
+              className="px-6 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 flex items-center gap-2"
             >
-              Proceed
+              {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isSubmitting ? 'Submitting...' : 'Proceed'}
             </button>
           </div>
         </div>

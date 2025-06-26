@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: upc-deparo-backend
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python app.py"
+    envVars:
+      - key: MONGODB_URI
+        value: mongodb+srv://waletcharlesjames3:1flMCvCshwfRLv8F@cluster0.iwir26l.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
+      - key: DATABASE_NAME
+        value: upc_deparo_church
+      - key: COLLECTION_NAME
+        value: form_submissions
+      - key: DEBUG
+        value: "False"
+      - key: CORS_ORIGINS
+        value: "https://upcdeparochurch.netlify.app"

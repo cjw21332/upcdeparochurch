@@ -6,11 +6,13 @@ import SuccessModal from './components/SuccessModal';
 import Footer from './components/Footer';
 import AdminDashboard from './components/AdminDashboard';
 import { FormData } from './types';
+import { apiService } from './services/api';
 
 function App() {
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const formRef = useRef<ContactFormRef>(null);
 
   const handleFormSubmit = (formData: FormData) => {
@@ -18,12 +20,42 @@ function App() {
     setShowTermsModal(true);
   };
 
-  const handleTermsAccept = () => {
-    setShowTermsModal(false);
-    setShowSuccessModal(true);
+  const handleTermsAccept = async () => {
+    if (!pendingFormData) return;
     
-    // In a real application, you would submit the data to your backend here
-    console.log('Form submitted:', pendingFormData);
+    setShowTermsModal(false);
+    setIsSubmitting(true);
+    
+    try {
+      // Submit data to backend
+      const response = await apiService.submitForm({
+        surname: pendingFormData.surname,
+        firstName: pendingFormData.firstName,
+        middleName: pendingFormData.middleName,
+        suffix: pendingFormData.suffix,
+        address: pendingFormData.address,
+        birthdate: pendingFormData.birthdate,
+        contactNumber: pendingFormData.contactNumber,
+        email: pendingFormData.email,
+        date: pendingFormData.date,
+        guestStatus: pendingFormData.guestStatus,
+        interests: pendingFormData.interests,
+        prayerRequest: pendingFormData.prayerRequest,
+      });
+
+      if (response.status === 'success') {
+        console.log('Form submitted successfully:', response);
+        setShowSuccessModal(true);
+      } else {
+        console.error('Form submission failed:', response.message);
+        alert(`Submission failed: ${response.message || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error('Error submitting form:', error);
+      alert('Failed to submit form. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleSuccessClose = () => {
@@ -54,6 +86,7 @@ function App() {
         isOpen={showTermsModal}
         onClose={handleTermsClose}
         onAccept={handleTermsAccept}
+        isSubmitting={isSubmitting}
       />
       
       <SuccessModal
