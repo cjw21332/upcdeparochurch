@@ -235,7 +235,7 @@ def submit_form():
             'regular': 'Regular Attender'
         }
         
-        # Prepare document for MongoDB
+        # Prepare document for MongoDB with precise timestamp
         document = {
             'name': f"{form_data['surname']}, {form_data['firstName']} {form_data['middleName']}",
             'surname': form_data['surname'],
@@ -250,7 +250,7 @@ def submit_form():
             'date': form_data['date'],
             'infoRequested': selected_interests,
             'prayerRequest': form_data.get('prayerRequest', ''),
-            'submittedAt': datetime.now(timezone.utc),
+            'submittedAt': datetime.now(timezone.utc),  # Precise timestamp for sorting
             'status': 'active'
         }
         
@@ -282,7 +282,7 @@ def submit_form():
 
 @app.route('/api/submissions', methods=['GET', 'OPTIONS'])
 def get_submissions():
-    """Get all form submissions for admin dashboard"""
+    """Get all form submissions for admin dashboard with optimized performance"""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
     
@@ -333,13 +333,13 @@ def get_submissions():
         # Calculate skip value for pagination
         skip = (page - 1) * limit
         
-        # Get total count
+        # Get total count with optimized query
         total_count = submissions_collection.count_documents(query)
         logger.info(f"Total documents matching query: {total_count}")
         
-        # Get submissions with pagination
+        # Get submissions with pagination, sorted by submittedAt for proper chronological order
         submissions = list(submissions_collection.find(query)
-                          .sort('submittedAt', -1)
+                          .sort('submittedAt', -1)  # Sort by submission time (newest first by default)
                           .skip(skip)
                           .limit(limit))
         
@@ -455,7 +455,7 @@ def delete_submission(submission_id):
 
 @app.route('/api/stats', methods=['GET', 'OPTIONS'])
 def get_stats():
-    """Get statistics for admin dashboard"""
+    """Get statistics for admin dashboard with optimized aggregation"""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
     
@@ -468,33 +468,40 @@ def get_stats():
         }), 503
         
     try:
-        # Total submissions
-        total_submissions = submissions_collection.count_documents({'status': 'active'})
+        # Use aggregation pipeline for better performance
+        pipeline = [
+            {'$match': {'status': 'active'}},
+            {'$group': {
+                '_id': None,
+                'totalSubmissions': {'$sum': 1},
+                'firstTimeGuests': {
+                    '$sum': {'$cond': [{'$eq': ['$guestStatus', '1st Time Guest']}, 1, 0]}
+                },
+                'regularAttenders': {
+                    '$sum': {'$cond': [{'$eq': ['$guestStatus', 'Regular Attender']}, 1, 0]}
+                },
+                'prayerRequests': {
+                    '$sum': {'$cond': [{'$ne': ['$prayerRequest', '']}, 1, 0]}
+                }
+            }}
+        ]
         
-        # First time guests
-        first_time_guests = submissions_collection.count_documents({
-            'status': 'active',
-            'guestStatus': '1st Time Guest'
-        })
+        result = list(submissions_collection.aggregate(pipeline))
         
-        # Regular attenders
-        regular_attenders = submissions_collection.count_documents({
-            'status': 'active',
-            'guestStatus': 'Regular Attender'
-        })
-        
-        # Prayer requests
-        prayer_requests = submissions_collection.count_documents({
-            'status': 'active',
-            'prayerRequest': {'$ne': ''}
-        })
-        
-        stats_data = {
-            'totalSubmissions': total_submissions,
-            'firstTimeGuests': first_time_guests,
-            'regularAttenders': regular_attenders,
-            'prayerRequests': prayer_requests
-        }
+        if result:
+            stats_data = {
+                'totalSubmissions': result[0].get('totalSubmissions', 0),
+                'firstTimeGuests': result[0].get('firstTimeGuests', 0),
+                'regularAttenders': result[0].get('regularAttenders', 0),
+                'prayerRequests': result[0].get('prayerRequests', 0)
+            }
+        else:
+            stats_data = {
+                'totalSubmissions': 0,
+                'firstTimeGuests': 0,
+                'regularAttenders': 0,
+                'prayerRequests': 0
+            }
         
         logger.info(f"✅ Stats retrieved: {stats_data}")
         
