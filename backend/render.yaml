@@ -2,6 +2,7 @@ services:
   - type: web
     name: upc-deparo-backend
     env: python
+    runtime: python-3.11.9
     buildCommand: "pip install -r requirements.txt"
     startCommand: "python app.py"
     envVars:
@@ -15,3 +16,5 @@ services:
         value: "False"
       - key: CORS_ORIGINS
         value: "https://upcdeparochurch.netlify.app"
+      - key: PORT
+        value: "10000"

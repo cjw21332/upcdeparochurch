@@ -3,7 +3,8 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from pymongo.mongo_client import MongoClient
 from pymongo.server_api import ServerApi
-from datetime import datetime
+from datetime import datetime, timezone
+import ssl
 from bson import ObjectId
 import json
 
@@ -18,15 +19,33 @@ MONGODB_URI = os.getenv('MONGODB_URI', 'mongodb+srv://waletcharlesjames3:1flMCvC
 DATABASE_NAME = os.getenv('DATABASE_NAME', 'upc_deparo_church')
 COLLECTION_NAME = os.getenv('COLLECTION_NAME', 'form_submissions')
 
-# Create a new client and connect to the server
-client = MongoClient(MONGODB_URI, server_api=ServerApi('1'))
+# Create SSL context for MongoDB connection (fixes SSL handshake issues)
+ssl_context = ssl.create_default_context()
+ssl_context.check_hostname = False
+ssl_context.verify_mode = ssl.CERT_NONE
 
-# Test the connection
+# Create a new client and connect to the server with SSL configuration
 try:
+    client = MongoClient(
+        MONGODB_URI, 
+        server_api=ServerApi('1'),
+        ssl=True,
+        ssl_cert_reqs=ssl.CERT_NONE,
+        ssl_match_hostname=False,
+        connectTimeoutMS=30000,
+        socketTimeoutMS=30000,
+        serverSelectionTimeoutMS=30000,
+        maxPoolSize=10,
+        retryWrites=True
+    )
+    
+    # Test the connection
     client.admin.command('ping')
     print("✅ Successfully connected to MongoDB Atlas!")
+    
 except Exception as e:
     print(f"❌ Error connecting to MongoDB: {e}")
+    # Don't exit, let the app start and handle errors gracefully
 
 # Database and collection
 db = client[DATABASE_NAME]
@@ -43,11 +62,19 @@ app.json_encoder = JSONEncoder
 @app.route('/', methods=['GET'])
 def health_check():
     """Health check endpoint"""
+    try:
+        # Test database connection
+        client.admin.command('ping')
+        db_status = "connected"
+    except Exception as e:
+        db_status = f"error: {str(e)}"
+    
     return jsonify({
         'status': 'success',
         'message': 'UPC Deparo Church Backend API is running',
-        'timestamp': datetime.utcnow().isoformat(),
-        'environment': 'production' if not os.getenv('DEBUG', 'False').lower() == 'true' else 'development'
+        'timestamp': datetime.now(timezone.utc).isoformat(),
+        'environment': 'production' if not os.getenv('DEBUG', 'False').lower() == 'true' else 'development',
+        'database_status': db_status
     })
 
 @app.route('/api/submit-form', methods=['POST', 'OPTIONS'])
@@ -111,7 +138,7 @@ def submit_form():
             'date': form_data['date'],
             'infoRequested': selected_interests,
             'prayerRequest': form_data.get('prayerRequest', ''),
-            'submittedAt': datetime.utcnow(),
+            'submittedAt': datetime.now(timezone.utc),
             'status': 'active'
         }
         
@@ -123,7 +150,7 @@ def submit_form():
                 'status': 'success',
                 'message': 'Form submitted successfully',
                 'id': str(result.inserted_id),
-                'timestamp': datetime.utcnow().isoformat()
+                'timestamp': datetime.now(timezone.utc).isoformat()
             }), 201
         else:
             return jsonify({
@@ -263,7 +290,7 @@ def delete_submission(submission_id):
     try:
         result = submissions_collection.update_one(
             {'_id': ObjectId(submission_id)},
-            {'$set': {'status': 'deleted', 'deletedAt': datetime.utcnow()}}
+            {'$set': {'status': 'deleted', 'deletedAt': datetime.now(timezone.utc)}}
         )
         
         if result.modified_count > 0:
