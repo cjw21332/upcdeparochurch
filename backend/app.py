@@ -19,37 +19,48 @@ MONGODB_URI = os.getenv('MONGODB_URI', 'mongodb+srv://waletcharlesjames3:1flMCvC
 DATABASE_NAME = os.getenv('DATABASE_NAME', 'upc_deparo_church')
 COLLECTION_NAME = os.getenv('COLLECTION_NAME', 'form_submissions')
 
-# Create SSL context for MongoDB connection (fixes SSL handshake issues)
-ssl_context = ssl.create_default_context()
-ssl_context.check_hostname = False
-ssl_context.verify_mode = ssl.CERT_NONE
+# Initialize client and database variables
+client = None
+db = None
+submissions_collection = None
 
-# Create a new client and connect to the server with SSL configuration
-try:
-    client = MongoClient(
-        MONGODB_URI, 
-        server_api=ServerApi('1'),
-        ssl=True,
-        ssl_cert_reqs=ssl.CERT_NONE,
-        ssl_match_hostname=False,
-        connectTimeoutMS=30000,
-        socketTimeoutMS=30000,
-        serverSelectionTimeoutMS=30000,
-        maxPoolSize=10,
-        retryWrites=True
-    )
+def connect_to_mongodb():
+    """Connect to MongoDB Atlas with proper error handling"""
+    global client, db, submissions_collection
     
-    # Test the connection
-    client.admin.command('ping')
-    print("✅ Successfully connected to MongoDB Atlas!")
-    
-except Exception as e:
-    print(f"❌ Error connecting to MongoDB: {e}")
-    # Don't exit, let the app start and handle errors gracefully
+    try:
+        # Create MongoDB client with simplified SSL configuration
+        client = MongoClient(
+            MONGODB_URI,
+            server_api=ServerApi('1'),
+            connectTimeoutMS=30000,
+            socketTimeoutMS=30000,
+            serverSelectionTimeoutMS=30000,
+            maxPoolSize=10,
+            retryWrites=True,
+            tls=True,
+            tlsAllowInvalidCertificates=True
+        )
+        
+        # Test the connection
+        client.admin.command('ping')
+        print("✅ Successfully connected to MongoDB Atlas!")
+        
+        # Initialize database and collection
+        db = client[DATABASE_NAME]
+        submissions_collection = db[COLLECTION_NAME]
+        
+        return True
+        
+    except Exception as e:
+        print(f"❌ Error connecting to MongoDB: {e}")
+        client = None
+        db = None
+        submissions_collection = None
+        return False
 
-# Database and collection
-db = client[DATABASE_NAME]
-submissions_collection = db[COLLECTION_NAME]
+# Attempt to connect to MongoDB on startup
+mongodb_connected = connect_to_mongodb()
 
 class JSONEncoder(json.JSONEncoder):
     def default(self, o):
@@ -59,13 +70,25 @@ class JSONEncoder(json.JSONEncoder):
 
 app.json_encoder = JSONEncoder
 
+def check_mongodb_connection():
+    """Check if MongoDB is connected and attempt reconnection if needed"""
+    global mongodb_connected
+    
+    if not mongodb_connected or client is None:
+        print("🔄 Attempting to reconnect to MongoDB...")
+        mongodb_connected = connect_to_mongodb()
+    
+    return mongodb_connected
+
 @app.route('/', methods=['GET'])
 def health_check():
     """Health check endpoint"""
+    db_status = "disconnected"
+    
     try:
-        # Test database connection
-        client.admin.command('ping')
-        db_status = "connected"
+        if check_mongodb_connection() and client:
+            client.admin.command('ping')
+            db_status = "connected"
     except Exception as e:
         db_status = f"error: {str(e)}"
     
@@ -74,7 +97,8 @@ def health_check():
         'message': 'UPC Deparo Church Backend API is running',
         'timestamp': datetime.now(timezone.utc).isoformat(),
         'environment': 'production' if not os.getenv('DEBUG', 'False').lower() == 'true' else 'development',
-        'database_status': db_status
+        'database_status': db_status,
+        'mongodb_connected': mongodb_connected
     })
 
 @app.route('/api/submit-form', methods=['POST', 'OPTIONS'])
@@ -82,6 +106,13 @@ def submit_form():
     """Handle form submission and store data in MongoDB"""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
+    
+    # Check MongoDB connection
+    if not check_mongodb_connection():
+        return jsonify({
+            'status': 'error',
+            'message': 'Database connection unavailable. Please try again later.'
+        }), 503
         
     try:
         # Get JSON data from request
@@ -146,6 +177,7 @@ def submit_form():
         result = submissions_collection.insert_one(document)
         
         if result.inserted_id:
+            print(f"✅ Form submitted successfully with ID: {result.inserted_id}")
             return jsonify({
                 'status': 'success',
                 'message': 'Form submitted successfully',
@@ -159,7 +191,7 @@ def submit_form():
             }), 500
             
     except Exception as e:
-        print(f"Error in submit_form: {str(e)}")
+        print(f"❌ Error in submit_form: {str(e)}")
         return jsonify({
             'status': 'error',
             'message': 'Internal server error',
@@ -171,6 +203,13 @@ def get_submissions():
     """Get all form submissions for admin dashboard"""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
+    
+    # Check MongoDB connection
+    if not check_mongodb_connection():
+        return jsonify({
+            'status': 'error',
+            'message': 'Database connection unavailable. Please try again later.'
+        }), 503
         
     try:
         # Get query parameters for filtering
@@ -238,7 +277,7 @@ def get_submissions():
         })
         
     except Exception as e:
-        print(f"Error in get_submissions: {str(e)}")
+        print(f"❌ Error in get_submissions: {str(e)}")
         return jsonify({
             'status': 'error',
             'message': 'Failed to fetch submissions',
@@ -250,6 +289,13 @@ def get_submission(submission_id):
     """Get a specific submission by ID"""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
+    
+    # Check MongoDB connection
+    if not check_mongodb_connection():
+        return jsonify({
+            'status': 'error',
+            'message': 'Database connection unavailable. Please try again later.'
+        }), 503
         
     try:
         submission = submissions_collection.find_one({'_id': ObjectId(submission_id)})
@@ -274,7 +320,7 @@ def get_submission(submission_id):
         })
         
     except Exception as e:
-        print(f"Error in get_submission: {str(e)}")
+        print(f"❌ Error in get_submission: {str(e)}")
         return jsonify({
             'status': 'error',
             'message': 'Failed to fetch submission',
@@ -286,6 +332,13 @@ def delete_submission(submission_id):
     """Soft delete a submission (mark as inactive)"""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
+    
+    # Check MongoDB connection
+    if not check_mongodb_connection():
+        return jsonify({
+            'status': 'error',
+            'message': 'Database connection unavailable. Please try again later.'
+        }), 503
         
     try:
         result = submissions_collection.update_one(
@@ -305,7 +358,7 @@ def delete_submission(submission_id):
             }), 404
             
     except Exception as e:
-        print(f"Error in delete_submission: {str(e)}")
+        print(f"❌ Error in delete_submission: {str(e)}")
         return jsonify({
             'status': 'error',
             'message': 'Failed to delete submission',
@@ -317,6 +370,13 @@ def get_stats():
     """Get statistics for admin dashboard"""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
+    
+    # Check MongoDB connection
+    if not check_mongodb_connection():
+        return jsonify({
+            'status': 'error',
+            'message': 'Database connection unavailable. Please try again later.'
+        }), 503
         
     try:
         # Total submissions
@@ -351,7 +411,7 @@ def get_stats():
         })
         
     except Exception as e:
-        print(f"Error in get_stats: {str(e)}")
+        print(f"❌ Error in get_stats: {str(e)}")
         return jsonify({
             'status': 'error',
             'message': 'Failed to fetch statistics',
@@ -380,5 +440,6 @@ if __name__ == '__main__':
     print(f"🔧 Debug mode: {debug}")
     print(f"🌐 Environment: {'Development' if debug else 'Production'}")
     print(f"🔗 CORS Origins: {cors_origins}")
+    print(f"🗄️  MongoDB Connected: {mongodb_connected}")
     
     app.run(host='0.0.0.0', port=port, debug=debug)

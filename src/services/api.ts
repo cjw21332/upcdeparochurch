@@ -1,7 +1,7 @@
 // API service for communicating with the backend
-// Production API URL - replace with your actual Render URL after deployment
+// Production API URL - UPDATE THIS WITH YOUR ACTUAL RENDER URL AFTER DEPLOYMENT
 const API_BASE_URL = import.meta.env.PROD 
-  ? 'https://upc-deparo-backend.onrender.com/api'  // Replace with your actual Render URL
+  ? 'https://upc-deparo-backend.onrender.com/api'  // REPLACE WITH YOUR ACTUAL RENDER URL
   : 'http://localhost:5000/api';
 
 export interface ApiResponse<T = any> {
@@ -45,7 +45,10 @@ class ApiService {
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
     try {
-      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      const url = `${API_BASE_URL}${endpoint}`;
+      console.log(`Making API request to: ${url}`);
+      
+      const response = await fetch(url, {
         headers: {
           'Content-Type': 'application/json',
           ...options.headers,
@@ -53,7 +56,10 @@ class ApiService {
         ...options,
       });
 
+      console.log(`API Response Status: ${response.status}`);
+      
       const data = await response.json();
+      console.log('API Response Data:', data);
       
       if (!response.ok) {
         throw new Error(data.message || `HTTP error! status: ${response.status}`);
@@ -71,6 +77,7 @@ class ApiService {
   }
 
   async submitForm(formData: SubmissionData): Promise<ApiResponse> {
+    console.log('Submitting form data:', formData);
     return this.makeRequest('/submit-form', {
       method: 'POST',
       body: JSON.stringify(formData),
@@ -118,13 +125,18 @@ class ApiService {
   async healthCheck(): Promise<ApiResponse> {
     try {
       const baseUrl = import.meta.env.PROD 
-        ? 'https://upc-deparo-backend.onrender.com'  // Replace with your actual Render URL
+        ? 'https://upc-deparo-backend.onrender.com'  // REPLACE WITH YOUR ACTUAL RENDER URL
         : 'http://localhost:5000';
+      
+      console.log(`Health check URL: ${baseUrl}/`);
       
       const response = await fetch(`${baseUrl}/`);
       const data = await response.json();
+      
+      console.log('Health check response:', data);
       return data;
     } catch (error) {
+      console.error('Health check failed:', error);
       return {
         status: 'error',
         message: 'Backend server is not running',
