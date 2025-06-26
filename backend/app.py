@@ -31,7 +31,7 @@ db = None
 submissions_collection = None
 
 def connect_to_mongodb():
-    """Connect to MongoDB Atlas with secure SSL/TLS configuration"""
+    """Connect to MongoDB Atlas with clean, secure configuration"""
     global client, db, submissions_collection
     
     max_retries = 3
@@ -48,11 +48,11 @@ def connect_to_mongodb():
                 except:
                     pass
             
-            # Create MongoDB client with clean, secure SSL/TLS configuration
+            # Create MongoDB client with clean, secure configuration
             client = MongoClient(
                 MONGODB_URI,
                 server_api=ServerApi('1'),
-                # Secure SSL/TLS Configuration
+                # Clean TLS Configuration - ONLY these parameters
                 tls=True,
                 tlsCAFile=certifi.where(),
                 # Connection timeouts
