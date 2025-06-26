@@ -453,6 +453,62 @@ def delete_submission(submission_id):
             'error': str(e)
         }), 500
 
+@app.route('/api/submissions/batch-delete', methods=['DELETE', 'OPTIONS'])
+def batch_delete_submissions():
+    """Batch delete all active submissions (mark as deleted)"""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'success'}), 200
+    
+    # Check MongoDB connection before proceeding
+    if not check_mongodb_connection():
+        logger.error("Database connection unavailable for batch delete")
+        return jsonify({
+            'status': 'error',
+            'message': 'Database connection unavailable. Please try again later.'
+        }), 503
+        
+    try:
+        logger.info("🗑️ Starting batch delete of all active submissions...")
+        
+        # Count active submissions before deletion
+        active_count = submissions_collection.count_documents({'status': 'active'})
+        logger.info(f"Found {active_count} active submissions to delete")
+        
+        if active_count == 0:
+            return jsonify({
+                'status': 'success',
+                'message': 'No active submissions to delete',
+                'deleted_count': 0
+            })
+        
+        # Update all active submissions to mark them as deleted
+        result = submissions_collection.update_many(
+            {'status': 'active'},
+            {
+                '$set': {
+                    'status': 'deleted',
+                    'deletedAt': datetime.now(timezone.utc),
+                    'batchDeleted': True
+                }
+            }
+        )
+        
+        logger.info(f"✅ Batch delete completed. Modified {result.modified_count} documents")
+        
+        return jsonify({
+            'status': 'success',
+            'message': f'Successfully deleted {result.modified_count} submissions',
+            'deleted_count': result.modified_count
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Error in batch_delete_submissions: {str(e)}")
+        return jsonify({
+            'status': 'error',
+            'message': 'Failed to delete submissions',
+            'error': str(e)
+        }), 500
+
 @app.route('/api/stats', methods=['GET', 'OPTIONS'])
 def get_stats():
     """Get statistics for admin dashboard with optimized aggregation"""

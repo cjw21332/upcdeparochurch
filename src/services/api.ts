@@ -119,6 +119,13 @@ class ApiService {
     });
   }
 
+  async batchDeleteSubmissions(): Promise<ApiResponse> {
+    console.log('🗑️ Initiating batch delete of all submissions...');
+    return this.makeRequest('/submissions/batch-delete', {
+      method: 'DELETE',
+    });
+  }
+
   async getStats(): Promise<ApiResponse> {
     console.log('📊 Fetching statistics...');
     return this.makeRequest('/stats');

@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Search, Filter, Download, LogOut, Eye, EyeOff, X, Calendar, Users, Mail, Phone, ArrowLeft, Loader2, RefreshCw, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Search, Filter, Download, LogOut, Eye, EyeOff, Calendar, Users, Mail, Phone, ArrowLeft, Loader2, RefreshCw, AlertCircle, Trash2 } from 'lucide-react';
 import PasswordModal from './PasswordModal';
 import { apiService } from '../services/api';
 
@@ -30,7 +30,7 @@ const AdminDashboard: React.FC = () => {
   const [guestStatusFilter, setGuestStatusFilter] = useState<string>('All');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [sortBy, setSortBy] = useState('submission-desc');
+  const [sortBy, setSortBy] = useState('newest-first');
   const [interestFilters, setInterestFilters] = useState<string[]>([]);
   const [expandedPrayer, setExpandedPrayer] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -50,35 +50,11 @@ const AdminDashboard: React.FC = () => {
   const [totalSubmissions, setTotalSubmissions] = useState(0);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
 
-  // Auto-refresh functionality for real-time updates
-  useEffect(() => {
-    if (isAuthenticated) {
-      // Initial fetch
-      fetchSubmissions();
-      fetchStats();
-      
-      // Set up auto-refresh every 30 seconds for real-time updates
-      const interval = setInterval(() => {
-        fetchSubmissions();
-        fetchStats();
-      }, 30000); // 30 seconds
+  // Batch delete states
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-      return () => clearInterval(interval);
-    }
-  }, [isAuthenticated, currentPage, searchTerm, guestStatusFilter, dateFrom, dateTo, sortBy, interestFilters]);
-
-  // Separate effect for filter changes to provide immediate feedback
-  useEffect(() => {
-    if (isAuthenticated) {
-      const debounceTimer = setTimeout(() => {
-        fetchSubmissions();
-      }, 300); // 300ms debounce for search
-
-      return () => clearTimeout(debounceTimer);
-    }
-  }, [searchTerm]);
-
-  const fetchSubmissions = async () => {
+  const fetchSubmissions = useCallback(async () => {
     setLoading(true);
     setError(null);
     
@@ -108,26 +84,25 @@ const AdminDashboard: React.FC = () => {
         // Apply sorting based on submission time
         fetchedSubmissions.sort((a: FormSubmission, b: FormSubmission) => {
           switch (sortBy) {
-            case 'name-asc':
+            case 'name-asc': {
               return a.name.localeCompare(b.name);
-            case 'name-desc':
+            }
+            case 'name-desc': {
               return b.name.localeCompare(a.name);
-            case 'date-asc':
-              return new Date(a.date).getTime() - new Date(b.date).getTime();
-            case 'date-desc':
-              return new Date(b.date).getTime() - new Date(a.date).getTime();
-            case 'submission-asc':
+            }
+            case 'oldest-first': {
               // Oldest first - based on actual submission time
               const timeA = a.submittedAt ? new Date(a.submittedAt).getTime() : 0;
               const timeB = b.submittedAt ? new Date(b.submittedAt).getTime() : 0;
               return timeA - timeB;
-            case 'submission-desc':
+            }
+            case 'newest-first':
+            default: {
               // Newest first - based on actual submission time
               const timeA2 = a.submittedAt ? new Date(a.submittedAt).getTime() : 0;
               const timeB2 = b.submittedAt ? new Date(b.submittedAt).getTime() : 0;
               return timeB2 - timeA2;
-            default:
-              return 0;
+            }
           }
         });
 
@@ -155,9 +130,9 @@ const AdminDashboard: React.FC = () => {
       setLoading(false);
       setLastRefresh(new Date());
     }
-  };
+  }, [currentPage, searchTerm, guestStatusFilter, dateFrom, dateTo, sortBy, interestFilters, itemsPerPage]);
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       console.log('📊 Fetching stats...');
       const response = await apiService.getStats();
@@ -171,7 +146,35 @@ const AdminDashboard: React.FC = () => {
     } catch (err) {
       console.error('❌ Error fetching stats:', err);
     }
-  };
+  }, []);
+
+  // Auto-refresh functionality - every 10 minutes
+  useEffect(() => {
+    if (isAuthenticated) {
+      // Initial fetch
+      fetchSubmissions();
+      fetchStats();
+      
+      // Set up auto-refresh every 10 minutes (600,000 ms)
+      const interval = setInterval(() => {
+        fetchSubmissions();
+        fetchStats();
+      }, 600000); // 10 minutes
+
+      return () => clearInterval(interval);
+    }
+  }, [isAuthenticated, fetchSubmissions, fetchStats]);
+
+  // Separate effect for filter changes to provide immediate feedback
+  useEffect(() => {
+    if (isAuthenticated) {
+      const debounceTimer = setTimeout(() => {
+        fetchSubmissions();
+      }, 300); // 300ms debounce for search
+
+      return () => clearTimeout(debounceTimer);
+    }
+  }, [searchTerm, isAuthenticated, fetchSubmissions]);
 
   const handleRefresh = () => {
     console.log('🔄 Refreshing data...');
@@ -195,6 +198,37 @@ const AdminDashboard: React.FC = () => {
         : [...prev, interest]
     );
     setCurrentPage(1); // Reset to first page when filter changes
+  };
+
+  const handleBatchDelete = async () => {
+    if (!showDeleteConfirm) {
+      setShowDeleteConfirm(true);
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      console.log('🗑️ Starting batch delete of all submissions...');
+      const response = await apiService.batchDeleteSubmissions();
+      
+      if (response.status === 'success') {
+        console.log('✅ Batch delete successful');
+        // Refresh data after successful deletion
+        await fetchSubmissions();
+        await fetchStats();
+        setShowDeleteConfirm(false);
+        alert('All submissions have been successfully deleted.');
+      } else {
+        console.error('❌ Batch delete failed:', response.message);
+        alert(`Failed to delete submissions: ${response.message}`);
+      }
+    } catch (error) {
+      console.error('❌ Error during batch delete:', error);
+      alert('Failed to delete submissions. Please try again.');
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteConfirm(false);
+    }
   };
 
   const exportToCSV = () => {
@@ -263,7 +297,7 @@ const AdminDashboard: React.FC = () => {
                 <div className="flex items-center gap-4">
                   <p className="text-sm text-gray-600">View Submitted Form Data</p>
                   <div className="text-xs text-gray-500">
-                    Last refresh: {lastRefresh.toLocaleTimeString()}
+                    Last refresh: {lastRefresh.toLocaleTimeString()} (Auto-refresh: 10 min)
                   </div>
                 </div>
               </div>
@@ -443,19 +477,17 @@ const AdminDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Sort - Updated with submission time sorting */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Sort - Updated with only 4 options */}
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
             >
-              <option value="submission-desc">Newest First (by submission time)</option>
-              <option value="submission-asc">Oldest First (by submission time)</option>
-              <option value="date-desc">Latest Visit Date</option>
-              <option value="date-asc">Earliest Visit Date</option>
-              <option value="name-asc">Name A-Z</option>
-              <option value="name-desc">Name Z-A</option>
+              <option value="newest-first">Newest First</option>
+              <option value="oldest-first">Oldest First</option>
+              <option value="name-asc">Name (A-Z)</option>
+              <option value="name-desc">Name (Z-A)</option>
             </select>
 
             {/* Export Button */}
@@ -467,6 +499,47 @@ const AdminDashboard: React.FC = () => {
               <Download size={16} />
               Export CSV ({submissions.length} records)
             </button>
+
+            {/* Batch Delete Button */}
+            <div className="relative">
+              {!showDeleteConfirm ? (
+                <button
+                  onClick={handleBatchDelete}
+                  disabled={submissions.length === 0 || isDeleting}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Trash2 size={16} />
+                  Delete All Data
+                </button>
+              ) : (
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setShowDeleteConfirm(false)}
+                    disabled={isDeleting}
+                    className="flex-1 px-3 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors duration-200 text-sm disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleBatchDelete}
+                    disabled={isDeleting}
+                    className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors duration-200 text-sm disabled:opacity-50"
+                  >
+                    {isDeleting ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin" />
+                        Deleting...
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 size={14} />
+                        Confirm Delete
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Interest Filters */}
