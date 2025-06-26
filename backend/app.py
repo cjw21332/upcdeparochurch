@@ -1,5 +1,4 @@
 import os
-import ssl
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from pymongo.mongo_client import MongoClient
@@ -32,7 +31,7 @@ db = None
 submissions_collection = None
 
 def connect_to_mongodb():
-    """Connect to MongoDB Atlas with proper SSL/TLS configuration for production"""
+    """Connect to MongoDB Atlas with secure SSL/TLS configuration"""
     global client, db, submissions_collection
     
     max_retries = 3
@@ -49,19 +48,12 @@ def connect_to_mongodb():
                 except:
                     pass
             
-            # Create SSL context for better compatibility
-            ssl_context = ssl.create_default_context(cafile=certifi.where())
-            ssl_context.check_hostname = False
-            ssl_context.verify_mode = ssl.CERT_NONE
-            
-            # Create MongoDB client with enhanced SSL/TLS configuration
+            # Create MongoDB client with clean, secure SSL/TLS configuration
             client = MongoClient(
                 MONGODB_URI,
                 server_api=ServerApi('1'),
-                # SSL/TLS Configuration
+                # Secure SSL/TLS Configuration
                 tls=True,
-                tlsAllowInvalidCertificates=True,
-                tlsInsecure=True,
                 tlsCAFile=certifi.where(),
                 # Connection timeouts
                 connectTimeoutMS=30000,
