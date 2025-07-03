@@ -35,7 +35,7 @@ const AdminSuccessModal: React.FC<AdminSuccessModalProps> = ({
           icon: <Plus className="h-10 w-10 text-green-600" />,
           iconBg: 'bg-green-100',
           title: 'Information Added Successfully!',
-          message: 'The new submission has been added to the database and is now visible in the admin dashboard.',
+          message: 'The new information has been added.',
           color: 'text-green-600'
         };
       case 'edit':
@@ -43,7 +43,7 @@ const AdminSuccessModal: React.FC<AdminSuccessModalProps> = ({
           icon: <Edit className="h-10 w-10 text-blue-600" />,
           iconBg: 'bg-blue-100',
           title: 'Information Updated Successfully!',
-          message: 'The submission has been updated with the new information and changes are now reflected in the database.',
+          message: 'The information has been updated.',
           color: 'text-blue-600'
         };
       case 'delete':
