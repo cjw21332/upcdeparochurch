@@ -231,10 +231,10 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between p-6 border-b">
-          <h2 className="text-xl font-semibold text-gray-900">
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b">
+          <h2 className="text-lg sm:text-xl font-semibold text-gray-900">
             {showSelectionList ? 'Select Information to Edit' : 'Edit Information'}
           </h2>
           {!isSubmitting && (
@@ -242,12 +242,12 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
               onClick={handleClose}
               className="text-gray-400 hover:text-gray-600 transition-colors duration-200"
             >
-              <X size={24} />
+              <X size={20} />
             </button>
           )}
         </div>
         
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {showSelectionList ? (
             <div>
               {/* Search */}
@@ -259,7 +259,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                     placeholder="Search by name, email, or phone..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm sm:text-base"
                   />
                 </div>
               </div>
@@ -273,13 +273,13 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                     <div
                       key={submission.id}
                       onClick={() => handleSelectSubmission(submission)}
-                      className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors duration-200"
+                      className="p-3 sm:p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors duration-200"
                     >
                       <div className="flex justify-between items-start">
                         <div>
-                          <h3 className="font-medium text-gray-900">{submission.name}</h3>
-                          <p className="text-sm text-gray-600">{submission.email}</p>
-                          <p className="text-sm text-gray-600">{submission.phone}</p>
+                          <h3 className="font-medium text-gray-900 text-sm sm:text-base">{submission.name}</h3>
+                          <p className="text-xs sm:text-sm text-gray-600">{submission.email}</p>
+                          <p className="text-xs sm:text-sm text-gray-600">{submission.phone}</p>
                         </div>
                         <div className="text-right">
                           <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
@@ -312,7 +312,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
               {/* Edit Form */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Date of Submission */}
-                <div className="w-1/2">
+                <div className="w-full sm:w-1/2">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Date of Submission <span className="text-red-500">*</span>
                   </label>
@@ -322,7 +322,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                     value={formData.dateOfSubmission}
                     onChange={(e) => handleInputChange('dateOfSubmission', e.target.value)}
                     maxLength={10}
-                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                       errors.dateOfSubmission ? 'border-red-500' : 'border-gray-300'
                     }`}
                   />
@@ -334,14 +334,14 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Name <span className="text-red-500">*</span>
                   </label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <input
                         type="text"
                         placeholder="Surname"
                         value={formData.surname}
                         onChange={(e) => handleInputChange('surname', e.target.value)}
-                        className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                        className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                           errors.surname ? 'border-red-500' : 'border-gray-300'
                         }`}
                       />
@@ -353,21 +353,21 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                         placeholder="First Name"
                         value={formData.firstName}
                         onChange={(e) => handleInputChange('firstName', e.target.value)}
-                        className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                        className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                           errors.firstName ? 'border-red-500' : 'border-gray-300'
                         }`}
                       />
                       {errors.firstName && <p className="text-red-500 text-xs mt-1">{errors.firstName}</p>}
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                     <div>
                       <input
                         type="text"
                         placeholder="Middle Name (Enter N/A if none)"
                         value={formData.middleName}
                         onChange={(e) => handleInputChange('middleName', e.target.value)}
-                        className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                        className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                           errors.middleName ? 'border-red-500' : 'border-gray-300'
                         }`}
                       />
@@ -379,7 +379,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                         placeholder="Suffix (Enter N/A if none)"
                         value={formData.suffix}
                         onChange={(e) => handleInputChange('suffix', e.target.value)}
-                        className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                        className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                           errors.suffix ? 'border-red-500' : 'border-gray-300'
                         }`}
                       />
@@ -399,7 +399,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                     value={formData.contactNumber}
                     onChange={(e) => handleInputChange('contactNumber', e.target.value)}
                     maxLength={11}
-                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                       errors.contactNumber ? 'border-red-500' : 'border-gray-300'
                     }`}
                   />
@@ -416,7 +416,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                     placeholder="your.email@example.com"
                     value={formData.email}
                     onChange={(e) => handleInputChange('email', e.target.value)}
-                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                       errors.email ? 'border-red-500' : 'border-gray-300'
                     }`}
                   />
@@ -434,7 +434,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                     onChange={(e) => handleInputChange('address', e.target.value)}
                     maxLength={1000}
                     rows={3}
-                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors resize-none ${
+                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors resize-none text-sm sm:text-base ${
                       errors.address ? 'border-red-500' : 'border-gray-300'
                     }`}
                   />
@@ -444,8 +444,8 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                   </div>
                 </div>
 
-                {/* Birthdate and Date of Baptism */}
-                <div className="grid grid-cols-2 gap-4">
+                {/* Birthdate and Date of Baptism - Improved Mobile Layout */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Birthdate <span className="text-red-500">*</span>
@@ -456,7 +456,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                       value={formData.birthdate}
                       onChange={(e) => handleInputChange('birthdate', e.target.value)}
                       maxLength={10}
-                      className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                      className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                         errors.birthdate ? 'border-red-500' : 'border-gray-300'
                       }`}
                     />
@@ -465,7 +465,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                   
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Date of Baptism <span className="text-xs text-gray-500">(if baptized)</span>
+                      Date of Baptism <span className="text-xs sm:text-xs text-gray-500">(if baptized)</span>
                     </label>
                     <input
                       type="text"
@@ -473,7 +473,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                       value={formData.dateOfBaptism}
                       onChange={(e) => handleInputChange('dateOfBaptism', e.target.value)}
                       maxLength={10}
-                      className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                      className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                         errors.dateOfBaptism ? 'border-red-500' : 'border-gray-300'
                       }`}
                     />
@@ -486,7 +486,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                   <label className="block text-sm font-medium text-gray-700 mb-3">
                     Attendees Status <span className="text-red-500">*</span>
                   </label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3">
                     {[
                       { value: 'first-time', label: '1st Time Guest' },
                       { value: 'regular', label: 'Regular Attender' },
@@ -521,7 +521,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                   <label className="block text-sm font-medium text-gray-700 mb-3">
                     I'd like more information about <span className="text-red-500">*</span>
                   </label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3">
                     {[
                       { key: 'christian', label: 'Becoming a Christian' },
                       { key: 'volunteer', label: 'Becoming a Volunteer' },
@@ -564,7 +564,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                     onChange={(e) => handleInputChange('prayerRequest', e.target.value)}
                     maxLength={2500}
                     rows={4}
-                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors resize-none ${
+                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors resize-none text-sm sm:text-base ${
                       errors.prayerRequest ? 'border-red-500' : 'border-gray-300'
                     }`}
                   />
@@ -578,12 +578,12 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
           )}
         </div>
         
-        <div className="border-t p-6">
-          <div className="flex justify-between">
+        <div className="border-t p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row justify-between gap-3">
             <button
               onClick={handleClose}
               disabled={isSubmitting}
-              className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 sm:px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
             >
               Cancel
             </button>
@@ -591,7 +591,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
               <button
                 onClick={handleSubmit}
                 disabled={isSubmitting}
-                className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 flex items-center gap-2"
+                className="px-4 sm:px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 flex items-center justify-center gap-2 text-sm sm:text-base"
               >
                 {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {isSubmitting ? 'Updating...' : 'Edit Information'}

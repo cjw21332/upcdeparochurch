@@ -315,28 +315,28 @@ const AdminDashboard: React.FC = () => {
         />
       )}
 
-      {/* Sticky Header */}
+      {/* Sticky Header - Improved Mobile */}
       <div className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 py-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex items-center justify-between">
             {/* Mobile Menu Button */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="lg:hidden p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                className="lg:hidden p-1.5 sm:p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100"
               >
-                <Menu size={20} />
+                <Menu size={18} />
               </button>
               
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 sm:gap-4">
                 <img 
                   src="/images/logo1.png" 
                   alt="UPC Deparo Church Logo" 
-                  className="h-8 w-8 sm:h-12 sm:w-12 object-contain"
+                  className="h-6 w-6 sm:h-8 sm:w-8 lg:h-12 lg:w-12 object-contain"
                 />
                 <div className="hidden sm:block">
-                  <h1 className="text-lg sm:text-2xl font-bold text-gray-900">UPC Deparo Admin Dashboard</h1>
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                  <h1 className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">UPC Deparo Admin Dashboard</h1>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 lg:gap-4">
                     <p className="text-xs sm:text-sm text-gray-600">View Submitted Form Data</p>
                     <div className="text-xs text-gray-500">
                       Last refresh: {lastRefresh.toLocaleTimeString()} (Auto-refresh: 10 min)
@@ -344,7 +344,7 @@ const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="sm:hidden">
-                  <h1 className="text-lg font-bold text-gray-900">Admin</h1>
+                  <h1 className="text-sm font-bold text-gray-900">Admin</h1>
                   <p className="text-xs text-gray-600">Dashboard</p>
                 </div>
               </div>
@@ -376,20 +376,20 @@ const AdminDashboard: React.FC = () => {
               </button>
             </div>
 
-            {/* Mobile Action Buttons */}
-            <div className="flex lg:hidden items-center gap-2">
+            {/* Mobile Action Buttons - Improved */}
+            <div className="flex lg:hidden items-center gap-1 sm:gap-2">
               <button
                 onClick={handleRefresh}
                 disabled={loading}
-                className="p-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50"
+                className="p-1.5 sm:p-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50"
               >
-                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               </button>
               <button
                 onClick={handleLogout}
-                className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200"
+                className="p-1.5 sm:p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200"
               >
-                <LogOut size={16} />
+                <LogOut size={14} />
               </button>
             </div>
           </div>
@@ -404,7 +404,7 @@ const AdminDashboard: React.FC = () => {
                   handleBackToForm();
                   setIsMobileMenuOpen(false);
                 }}
-                className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-100 rounded-lg"
+                className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-100 rounded-lg text-sm"
               >
                 <ArrowLeft size={16} />
                 Back to Form
@@ -416,16 +416,16 @@ const AdminDashboard: React.FC = () => {
 
       {/* Error Message */}
       {error && (
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4">
             <div className="flex items-center gap-2">
-              <AlertCircle className="w-5 h-5 text-red-600" />
-              <p className="text-red-800 font-medium">Error</p>
+              <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 text-red-600" />
+              <p className="text-red-800 font-medium text-sm sm:text-base">Error</p>
             </div>
-            <p className="text-red-700 mt-1">{error}</p>
+            <p className="text-red-700 mt-1 text-sm">{error}</p>
             <button
               onClick={handleRefresh}
-              className="mt-2 px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700 transition-colors"
+              className="mt-2 px-3 py-1 bg-red-600 text-white rounded text-xs sm:text-sm hover:bg-red-700 transition-colors"
             >
               Try Again
             </button>
@@ -433,86 +433,86 @@ const AdminDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Stats Cards */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-          <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <div className="p-1.5 sm:p-2 bg-teal-100 rounded-lg">
-                <Users className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600" />
+      {/* Stats Cards - Improved Mobile */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4 mb-4 sm:mb-6">
+          <div className="bg-white rounded-lg sm:rounded-xl p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-3">
+              <div className="p-1 sm:p-1.5 lg:p-2 bg-teal-100 rounded-lg">
+                <Users className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5 text-teal-600" />
               </div>
               <div>
                 <p className="text-xs sm:text-sm text-gray-600">Total Submissions</p>
-                <p className="text-lg sm:text-2xl font-bold text-gray-900">
-                  {loading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : stats.totalSubmissions}
+                <p className="text-sm sm:text-lg lg:text-2xl font-bold text-gray-900">
+                  {loading ? <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 animate-spin" /> : stats.totalSubmissions}
                 </p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <div className="p-1.5 sm:p-2 bg-blue-100 rounded-lg">
-                <Users className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
+          <div className="bg-white rounded-lg sm:rounded-xl p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-3">
+              <div className="p-1 sm:p-1.5 lg:p-2 bg-blue-100 rounded-lg">
+                <Users className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5 text-blue-600" />
               </div>
               <div>
                 <p className="text-xs sm:text-sm text-gray-600">First Time Guests</p>
-                <p className="text-lg sm:text-2xl font-bold text-gray-900">
-                  {loading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : stats.firstTimeGuests}
+                <p className="text-sm sm:text-lg lg:text-2xl font-bold text-gray-900">
+                  {loading ? <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 animate-spin" /> : stats.firstTimeGuests}
                 </p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <div className="p-1.5 sm:p-2 bg-green-100 rounded-lg">
-                <Users className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
+          <div className="bg-white rounded-lg sm:rounded-xl p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-3">
+              <div className="p-1 sm:p-1.5 lg:p-2 bg-green-100 rounded-lg">
+                <Users className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5 text-green-600" />
               </div>
               <div>
                 <p className="text-xs sm:text-sm text-gray-600">Regular Attenders</p>
-                <p className="text-lg sm:text-2xl font-bold text-gray-900">
-                  {loading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : stats.regularAttenders}
+                <p className="text-sm sm:text-lg lg:text-2xl font-bold text-gray-900">
+                  {loading ? <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 animate-spin" /> : stats.regularAttenders}
                 </p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <div className="p-1.5 sm:p-2 bg-purple-100 rounded-lg">
-                <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
+          <div className="bg-white rounded-lg sm:rounded-xl p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-3">
+              <div className="p-1 sm:p-1.5 lg:p-2 bg-purple-100 rounded-lg">
+                <Mail className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5 text-purple-600" />
               </div>
               <div>
                 <p className="text-xs sm:text-sm text-gray-600">Prayer Requests</p>
-                <p className="text-lg sm:text-2xl font-bold text-gray-900">
-                  {loading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : stats.prayerRequests}
+                <p className="text-sm sm:text-lg lg:text-2xl font-bold text-gray-900">
+                  {loading ? <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 animate-spin" /> : stats.prayerRequests}
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Filter Section */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
-          <div className="flex items-center justify-between mb-4">
+        {/* Filter Section - Improved Mobile */}
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-sm border border-gray-200 p-3 sm:p-4 lg:p-6 mb-4 sm:mb-6">
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
             <div className="flex items-center gap-2">
-              <Filter className="w-5 h-5 text-gray-600" />
-              <h2 className="text-lg font-semibold text-gray-900">Filters & Search</h2>
+              <Filter className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
+              <h2 className="text-base sm:text-lg font-semibold text-gray-900">Filters & Search</h2>
             </div>
             <button
               onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
-              className="lg:hidden p-2 text-gray-600 hover:text-gray-900"
+              className="lg:hidden p-1.5 sm:p-2 text-gray-600 hover:text-gray-900"
             >
-              {isMobileFiltersOpen ? <X size={20} /> : <Filter size={20} />}
+              {isMobileFiltersOpen ? <X size={18} /> : <Filter size={18} />}
             </button>
           </div>
           
-          <div className={`space-y-4 ${isMobileFiltersOpen ? 'block' : 'hidden lg:block'}`}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className={`space-y-3 sm:space-y-4 ${isMobileFiltersOpen ? 'block' : 'hidden lg:block'}`}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {/* Search */}
               <div className="relative sm:col-span-2 lg:col-span-1">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-3 h-3 sm:w-4 sm:h-4" />
                 <input
                   type="text"
                   placeholder="Search name, email, phone..."
@@ -521,7 +521,7 @@ const AdminDashboard: React.FC = () => {
                     setSearchTerm(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                  className="w-full pl-8 sm:pl-10 pr-3 sm:pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-xs sm:text-sm"
                 />
               </div>
 
@@ -532,7 +532,7 @@ const AdminDashboard: React.FC = () => {
                   setAttendeesStatusFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                className="w-full px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-xs sm:text-sm"
               >
                 <option value="All">All Attendees Status</option>
                 <option value="1st Time Guest">1st Time Guest</option>
@@ -541,7 +541,7 @@ const AdminDashboard: React.FC = () => {
 
               {/* Date From */}
               <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-3 h-3 sm:w-4 sm:h-4" />
                 <input
                   type="date"
                   value={dateFrom}
@@ -549,14 +549,14 @@ const AdminDashboard: React.FC = () => {
                     setDateFrom(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                  className="w-full pl-8 sm:pl-10 pr-2 sm:pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-xs sm:text-sm"
                   placeholder="From Date"
                 />
               </div>
 
               {/* Date To */}
               <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-3 h-3 sm:w-4 sm:h-4" />
                 <input
                   type="date"
                   value={dateTo}
@@ -564,18 +564,18 @@ const AdminDashboard: React.FC = () => {
                     setDateTo(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                  className="w-full pl-8 sm:pl-10 pr-2 sm:pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-xs sm:text-sm"
                   placeholder="To Date"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               {/* Sort */}
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                className="w-full px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-xs sm:text-sm"
               >
                 <option value="newest-first">Newest First</option>
                 <option value="oldest-first">Oldest First</option>
@@ -587,25 +587,25 @@ const AdminDashboard: React.FC = () => {
               <button
                 onClick={exportToCSV}
                 disabled={submissions.length === 0}
-                className="flex items-center justify-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                className="flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm"
               >
-                <Download size={16} />
+                <Download size={14} />
                 <span className="hidden sm:inline">Export CSV ({submissions.length} records)</span>
                 <span className="sm:hidden">Export ({submissions.length})</span>
               </button>
             </div>
 
             {/* Interest Filters and Action Buttons Row */}
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
               {/* Interest Filters */}
               <div className="flex-1">
-                <p className="text-sm font-medium text-gray-700 mb-2">Filter by Information Requested:</p>
-                <div className="flex flex-wrap gap-2">
+                <p className="text-xs sm:text-sm font-medium text-gray-700 mb-2">Filter by Information Requested:</p>
+                <div className="flex flex-wrap gap-1 sm:gap-2">
                   {['Becoming a Christian', 'Volunteer', 'Small Group', 'Baptism & Counseling'].map(interest => (
                     <button
                       key={interest}
                       onClick={() => handleInterestFilter(interest)}
-                      className={`px-3 py-1 rounded-full text-xs sm:text-sm transition-colors duration-200 ${
+                      className={`px-2 sm:px-3 py-1 rounded-full text-xs transition-colors duration-200 ${
                         interestFilters.includes(interest)
                           ? 'bg-teal-500 text-white'
                           : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -617,31 +617,31 @@ const AdminDashboard: React.FC = () => {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-3 lg:ml-4">
+              {/* Action Buttons - Improved Mobile */}
+              <div className="flex gap-2 sm:gap-3 lg:ml-4">
                 <button
                   onClick={() => setShowAddModal(true)}
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200 text-sm font-medium min-w-[80px]"
+                  className="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 sm:py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200 text-xs sm:text-sm font-medium min-w-[60px] sm:min-w-[80px]"
                 >
-                  <Plus size={16} />
+                  <Plus size={14} />
                   Add
                 </button>
                 
                 <button
                   onClick={() => setShowEditModal(true)}
                   disabled={submissions.length === 0}
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium min-w-[80px]"
+                  className="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-medium min-w-[60px] sm:min-w-[80px]"
                 >
-                  <Edit size={16} />
+                  <Edit size={14} />
                   Edit
                 </button>
                 
                 <button
                   onClick={() => setShowDeleteModal(true)}
                   disabled={submissions.length === 0}
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium min-w-[80px]"
+                  className="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 sm:py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-medium min-w-[60px] sm:min-w-[80px]"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={14} />
                   Delete
                 </button>
               </div>
@@ -650,20 +650,20 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Data Table */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-lg sm:rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           {loading && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-teal-500" />
-              <span className="ml-2 text-gray-600">Loading submissions...</span>
+            <div className="flex items-center justify-center py-8 sm:py-12">
+              <Loader2 className="w-6 h-6 sm:w-8 sm:h-8 animate-spin text-teal-500" />
+              <span className="ml-2 text-gray-600 text-sm sm:text-base">Loading submissions...</span>
             </div>
           )}
 
           {!loading && submissions.length === 0 && !error && (
-            <div className="flex items-center justify-center py-12">
+            <div className="flex items-center justify-center py-8 sm:py-12">
               <div className="text-center">
-                <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-600 text-lg">No submissions found</p>
-                <p className="text-gray-500 text-sm">Try adjusting your filters or check back later</p>
+                <Users className="w-8 h-8 sm:w-12 sm:h-12 text-gray-400 mx-auto mb-3 sm:mb-4" />
+                <p className="text-gray-600 text-base sm:text-lg">No submissions found</p>
+                <p className="text-gray-500 text-xs sm:text-sm">Try adjusting your filters or check back later</p>
               </div>
             </div>
           )}
@@ -774,11 +774,11 @@ const AdminDashboard: React.FC = () => {
                 </table>
               </div>
 
-              {/* Mobile Cards */}
+              {/* Mobile Cards - Improved */}
               <div className="lg:hidden divide-y divide-gray-200">
                 {submissions.map((item) => (
-                  <div key={item.id} className="p-4 hover:bg-gray-50 transition-colors duration-150">
-                    <div className="flex items-start justify-between mb-3">
+                  <div key={item.id} className="p-3 sm:p-4 hover:bg-gray-50 transition-colors duration-150">
+                    <div className="flex items-start justify-between mb-2 sm:mb-3">
                       <div className="flex-1">
                         <h3 className="font-medium text-gray-900 text-sm">{item.name}</h3>
                         <div className="flex items-center gap-1 mt-1">
@@ -787,16 +787,16 @@ const AdminDashboard: React.FC = () => {
                         </div>
                         <div className="flex items-center gap-1 mt-1">
                           <Mail className="w-3 h-3 text-gray-400" />
-                          <span className="text-xs text-gray-600">{item.email}</span>
+                          <span className="text-xs text-gray-600 break-all">{item.email}</span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1 sm:gap-2 ml-2">
                         <button
                           onClick={() => handleEdit(item)}
-                          className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
+                          className="p-1.5 sm:p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
                           title="Edit"
                         >
-                          <Edit size={16} />
+                          <Edit size={14} />
                         </button>
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
                           item.attendeesStatus === '1st Time Guest' 
@@ -808,7 +808,7 @@ const AdminDashboard: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3 text-xs">
                       <div>
                         <span className="text-gray-500">Birthdate:</span>
                         <p className="text-gray-900">{item.birthdate || '-'}</p>
@@ -828,7 +828,7 @@ const AdminDashboard: React.FC = () => {
                     </div>
 
                     {(item.infoRequested || []).length > 0 && (
-                      <div className="mt-3">
+                      <div className="mt-2 sm:mt-3">
                         <span className="text-xs text-gray-500">Interests:</span>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {(item.infoRequested || []).map(interest => (
@@ -844,7 +844,7 @@ const AdminDashboard: React.FC = () => {
                     )}
 
                     {item.prayerRequest && (
-                      <div className="mt-3">
+                      <div className="mt-2 sm:mt-3">
                         <span className="text-xs text-gray-500">Prayer Request:</span>
                         <div className="mt-1">
                           <div className={`text-xs text-gray-900 ${expandedPrayer === item.id ? '' : 'line-clamp-2'}`}>
@@ -877,32 +877,32 @@ const AdminDashboard: React.FC = () => {
             </>
           )}
 
-          {/* Pagination */}
+          {/* Pagination - Improved Mobile */}
           {!loading && totalPages > 1 && (
-            <div className="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
+            <div className="bg-white px-3 sm:px-4 lg:px-6 py-3 border-t border-gray-200">
               <div className="flex items-center justify-between">
                 <div className="flex-1 flex justify-between sm:hidden">
                   <button
                     onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                     disabled={currentPage === 1}
-                    className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="relative inline-flex items-center px-3 py-2 border border-gray-300 text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Previous
                   </button>
-                  <span className="text-sm text-gray-700 flex items-center">
+                  <span className="text-xs text-gray-700 flex items-center">
                     Page {currentPage} of {totalPages}
                   </span>
                   <button
                     onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                     disabled={currentPage === totalPages}
-                    className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="ml-3 relative inline-flex items-center px-3 py-2 border border-gray-300 text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Next
                   </button>
                 </div>
                 <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-sm text-gray-700">
+                    <p className="text-xs sm:text-sm text-gray-700">
                       Showing <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span> to{' '}
                       <span className="font-medium">
                         {Math.min(currentPage * itemsPerPage, totalSubmissions)}
@@ -915,7 +915,7 @@ const AdminDashboard: React.FC = () => {
                       <button
                         onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                         disabled={currentPage === 1}
-                        className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Previous
                       </button>
@@ -935,7 +935,7 @@ const AdminDashboard: React.FC = () => {
                           <button
                             key={page}
                             onClick={() => setCurrentPage(page)}
-                            className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                            className={`relative inline-flex items-center px-3 sm:px-4 py-2 border text-xs sm:text-sm font-medium ${
                               page === currentPage
                                 ? 'z-10 bg-teal-50 border-teal-500 text-teal-600'
                                 : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
@@ -948,7 +948,7 @@ const AdminDashboard: React.FC = () => {
                       <button
                         onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                         disabled={currentPage === totalPages}
-                        className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Next
                       </button>

@@ -124,13 +124,13 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
     <div className="w-full max-w-md mx-auto">
       {/* Header with Pexels background image */}
       <div 
-        className="relative rounded-t-lg p-8 text-center overflow-hidden border-2 border-teal-500"
+        className="relative rounded-t-lg p-6 sm:p-8 text-center overflow-hidden border-2 border-teal-500"
         style={{
           backgroundImage: 'url(https://images.pexels.com/photos/1587927/pexels-photo-1587927.jpeg?auto=compress&cs=tinysrgb&w=800)',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
-          minHeight: '200px'
+          minHeight: '180px'
         }}
       >
         {/* Dark overlay for better text readability */}
@@ -139,12 +139,12 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
         {/* Additional gradient overlay for enhanced visual appeal */}
         <div className="absolute inset-0 bg-gradient-to-br from-teal-600/30 via-transparent to-teal-800/20"></div>
         
-        {/* Content with same font and size as before */}
+        {/* Content with responsive sizing */}
         <div className="relative z-10">
-          <div className="inline-block bg-teal-500 text-white px-8 py-3 rounded-lg mb-4 shadow-lg">
-            <h1 className="text-xl font-bold">LET'S GET CONNECTED</h1>
+          <div className="inline-block bg-teal-500 text-white px-4 sm:px-8 py-2 sm:py-3 rounded-lg mb-3 sm:mb-4 shadow-lg">
+            <h1 className="text-lg sm:text-xl font-bold">LET'S GET CONNECTED</h1>
           </div>
-          <p className="text-white text-sm leading-relaxed drop-shadow-lg">
+          <p className="text-white text-xs sm:text-sm leading-relaxed drop-shadow-lg">
             Please provide us with your information<br />
             so we can get to know you better. Thank you!
           </p>
@@ -152,10 +152,10 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
       </div>
 
       {/* Form Body with consistent width and borders */}
-      <div className="bg-white border-l-2 border-r-2 border-gray-300 p-6">
+      <div className="bg-white border-l-2 border-r-2 border-gray-300 p-4 sm:p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Date of Submission - Now with MM/DD/YYYY format and no default */}
-          <div className="w-1/2">
+          {/* Date of Submission - Responsive width */}
+          <div className="w-full sm:w-1/2">
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Date of Submission <span className="text-red-500">*</span>
             </label>
@@ -165,68 +165,70 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
               value={formData.dateOfSubmission}
               onChange={(e) => handleInputChange('dateOfSubmission', e.target.value)}
               maxLength={10}
-              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                 errors.dateOfSubmission ? 'border-red-500' : 'border-gray-300'
               }`}
             />
             {errors.dateOfSubmission && <p className="text-red-500 text-xs mt-1">{errors.dateOfSubmission}</p>}
           </div>
 
-          {/* Name Fields - Grid Layout */}
+          {/* Name Fields - Responsive Grid Layout */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Name <span className="text-red-500">*</span>
             </label>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <input
-                  type="text"
-                  placeholder="Surname"
-                  value={formData.surname}
-                  onChange={(e) => handleInputChange('surname', e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
-                    errors.surname ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.surname && <p className="text-red-500 text-xs mt-1">{errors.surname}</p>}
+            <div className="grid grid-cols-1 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <input
+                    type="text"
+                    placeholder="Surname"
+                    value={formData.surname}
+                    onChange={(e) => handleInputChange('surname', e.target.value)}
+                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
+                      errors.surname ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                  />
+                  {errors.surname && <p className="text-red-500 text-xs mt-1">{errors.surname}</p>}
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    placeholder="First Name"
+                    value={formData.firstName}
+                    onChange={(e) => handleInputChange('firstName', e.target.value)}
+                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
+                      errors.firstName ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                  />
+                  {errors.firstName && <p className="text-red-500 text-xs mt-1">{errors.firstName}</p>}
+                </div>
               </div>
-              <div>
-                <input
-                  type="text"
-                  placeholder="First Name"
-                  value={formData.firstName}
-                  onChange={(e) => handleInputChange('firstName', e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
-                    errors.firstName ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.firstName && <p className="text-red-500 text-xs mt-1">{errors.firstName}</p>}
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-              <div>
-                <input
-                  type="text"
-                  placeholder="Middle Name (Enter N/A if none)"
-                  value={formData.middleName}
-                  onChange={(e) => handleInputChange('middleName', e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
-                    errors.middleName ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.middleName && <p className="text-red-500 text-xs mt-1">{errors.middleName}</p>}
-              </div>
-              <div>
-                <input
-                  type="text"
-                  placeholder="Suffix (Enter N/A if none)"
-                  value={formData.suffix}
-                  onChange={(e) => handleInputChange('suffix', e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
-                    errors.suffix ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                />
-                {errors.suffix && <p className="text-red-500 text-xs mt-1">{errors.suffix}</p>}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <input
+                    type="text"
+                    placeholder="Middle Name (Enter N/A if none)"
+                    value={formData.middleName}
+                    onChange={(e) => handleInputChange('middleName', e.target.value)}
+                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
+                      errors.middleName ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                  />
+                  {errors.middleName && <p className="text-red-500 text-xs mt-1">{errors.middleName}</p>}
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    placeholder="Suffix (Enter N/A if none)"
+                    value={formData.suffix}
+                    onChange={(e) => handleInputChange('suffix', e.target.value)}
+                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
+                      errors.suffix ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                  />
+                  {errors.suffix && <p className="text-red-500 text-xs mt-1">{errors.suffix}</p>}
+                </div>
               </div>
             </div>
           </div>
@@ -242,7 +244,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
               value={formData.contactNumber}
               onChange={(e) => handleInputChange('contactNumber', e.target.value)}
               maxLength={11}
-              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                 errors.contactNumber ? 'border-red-500' : 'border-gray-300'
               }`}
             />
@@ -259,7 +261,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
               placeholder="your.email@example.com"
               value={formData.email}
               onChange={(e) => handleInputChange('email', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                 errors.email ? 'border-red-500' : 'border-gray-300'
               }`}
             />
@@ -277,7 +279,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
               onChange={(e) => handleInputChange('address', e.target.value)}
               maxLength={1000}
               rows={3}
-              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors resize-none ${
+              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors resize-none text-sm sm:text-base ${
                 errors.address ? 'border-red-500' : 'border-gray-300'
               }`}
             />
@@ -287,8 +289,8 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             </div>
           </div>
 
-          {/* Birthdate and Date of Baptism - Side by side with compact label */}
-          <div className="grid grid-cols-2 gap-4">
+          {/* Birthdate and Date of Baptism - Improved Mobile Layout */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Birthdate <span className="text-red-500">*</span>
@@ -299,7 +301,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
                 value={formData.birthdate}
                 onChange={(e) => handleInputChange('birthdate', e.target.value)}
                 maxLength={10}
-                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                   errors.birthdate ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
@@ -308,7 +310,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Date of Baptism <span className="text-xs text-gray-500">(if baptized)</span>
+                Date of Baptism <span className="text-xs sm:text-xs text-gray-500">(if baptized)</span>
               </label>
               <input
                 type="text"
@@ -316,7 +318,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
                 value={formData.dateOfBaptism}
                 onChange={(e) => handleInputChange('dateOfBaptism', e.target.value)}
                 maxLength={10}
-                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                   errors.dateOfBaptism ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
@@ -324,12 +326,12 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             </div>
           </div>
 
-          {/* Attendees Status - Updated from Guest Status */}
+          {/* Attendees Status - Responsive Layout */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-3">
               Attendees Status <span className="text-red-500">*</span>
             </label>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3">
               {[
                 { value: 'first-time', label: '1st Time Guest' },
                 { value: 'regular', label: 'Regular Attender' },
@@ -359,12 +361,12 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             {errors.attendeesStatus && <p className="text-red-500 text-xs mt-1">{errors.attendeesStatus}</p>}
           </div>
 
-          {/* Interests - Updated "Becoming a Member" to "Small Group" */}
+          {/* Interests - Responsive Layout */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-3">
               I'd like more information about <span className="text-red-500">*</span>
             </label>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3">
               {[
                 { key: 'christian', label: 'Becoming a Christian' },
                 { key: 'volunteer', label: 'Becoming a Volunteer' },
@@ -407,7 +409,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
               onChange={(e) => handleInputChange('prayerRequest', e.target.value)}
               maxLength={2500}
               rows={4}
-              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors resize-none scrollbar-thin scrollbar-thumb-teal-500 scrollbar-track-gray-200 ${
+              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors resize-none scrollbar-thin scrollbar-thumb-teal-500 scrollbar-track-gray-200 text-sm sm:text-base ${
                 errors.prayerRequest ? 'border-red-500' : 'border-gray-300'
               }`}
             />
@@ -417,12 +419,12 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             </div>
           </div>
 
-          {/* Submit Button */}
+          {/* Submit Button - Responsive */}
           <div className="pt-4">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-gradient-to-r from-teal-500 to-teal-600 text-white py-3 px-6 rounded-md font-semibold hover:from-teal-600 hover:to-teal-700 focus:ring-4 focus:ring-teal-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 transform hover:scale-[1.02] shadow-lg"
+              className="w-full bg-gradient-to-r from-teal-500 to-teal-600 text-white py-3 px-6 rounded-md font-semibold hover:from-teal-600 hover:to-teal-700 focus:ring-4 focus:ring-teal-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 transform hover:scale-[1.02] shadow-lg text-sm sm:text-base"
             >
               {isSubmitting ? 'Submitting...' : 'Submit'}
             </button>
