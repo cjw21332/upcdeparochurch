@@ -51,7 +51,7 @@ const AdminSuccessModal: React.FC<AdminSuccessModalProps> = ({
           icon: <Trash2 className="h-10 w-10 text-red-600" />,
           iconBg: 'bg-red-100',
           title: 'Information Deleted Successfully!',
-          message: `${count} submission${count !== 1 ? 's have' : ' has'} been permanently deleted from the database and ${count !== 1 ? 'are' : 'is'} no longer accessible.`,
+          message: `The information has been deleted.`,
           color: 'text-red-600'
         };
       default:
