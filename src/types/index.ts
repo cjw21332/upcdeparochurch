@@ -5,10 +5,11 @@ export interface FormData {
   suffix: string;
   address: string;
   birthdate: string;
+  dateOfBaptism: string;
   contactNumber: string;
   email: string;
-  date: string;
-  guestStatus: 'first-time' | 'regular' | '';
+  dateOfSubmission: string;
+  attendeesStatus: 'first-time' | 'regular' | '';
   interests: {
     christian: boolean;
     volunteer: boolean;

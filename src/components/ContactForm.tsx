@@ -18,10 +18,11 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
     suffix: '',
     address: '',
     birthdate: '',
+    dateOfBaptism: '',
     contactNumber: '',
     email: '',
-    date: new Date().toISOString().split('T')[0],
-    guestStatus: '',
+    dateOfSubmission: new Date().toISOString().split('T')[0],
+    attendeesStatus: '',
     interests: {
       christian: false,
       volunteer: false,
@@ -40,6 +41,10 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
     }
     
     if (field === 'birthdate' && typeof value === 'string') {
+      value = formatDate(value);
+    }
+
+    if (field === 'dateOfBaptism' && typeof value === 'string') {
       value = formatDate(value);
     }
 
@@ -91,10 +96,11 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
       suffix: '',
       address: '',
       birthdate: '',
+      dateOfBaptism: '',
       contactNumber: '',
       email: '',
-      date: new Date().toISOString().split('T')[0],
-      guestStatus: '',
+      dateOfSubmission: new Date().toISOString().split('T')[0],
+      attendeesStatus: '',
       interests: {
         christian: false,
         volunteer: false,
@@ -144,6 +150,22 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
       {/* Form Body with consistent width and borders */}
       <div className="bg-white border-l-2 border-r-2 border-gray-300 p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Date of Submission - Moved to top with shorter width */}
+          <div className="w-1/2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Date of Submission <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="date"
+              value={formData.dateOfSubmission}
+              onChange={(e) => handleInputChange('dateOfSubmission', e.target.value)}
+              className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                errors.dateOfSubmission ? 'border-red-500' : 'border-gray-300'
+              }`}
+            />
+            {errors.dateOfSubmission && <p className="text-red-500 text-xs mt-1">{errors.dateOfSubmission}</p>}
+          </div>
+
           {/* Name Fields - Grid Layout */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -259,7 +281,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             </div>
           </div>
 
-          {/* Birthdate and Date */}
+          {/* Birthdate and Date of Baptism - Both with MM/DD/YYYY format */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -280,24 +302,26 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Date <span className="text-red-500">*</span>
+                Date of Baptism
               </label>
               <input
-                type="date"
-                value={formData.date}
-                onChange={(e) => handleInputChange('date', e.target.value)}
+                type="text"
+                placeholder="MM/DD/YYYY"
+                value={formData.dateOfBaptism}
+                onChange={(e) => handleInputChange('dateOfBaptism', e.target.value)}
+                maxLength={10}
                 className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
-                  errors.date ? 'border-red-500' : 'border-gray-300'
+                  errors.dateOfBaptism ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
-              {errors.date && <p className="text-red-500 text-xs mt-1">{errors.date}</p>}
+              {errors.dateOfBaptism && <p className="text-red-500 text-xs mt-1">{errors.dateOfBaptism}</p>}
             </div>
           </div>
 
-          {/* Guest Status - Updated with only 2 options */}
+          {/* Attendees Status - Updated from Guest Status */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-3">
-              Guest Status <span className="text-red-500">*</span>
+              Attendees Status <span className="text-red-500">*</span>
             </label>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {[
@@ -307,18 +331,18 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
                 <label key={option.value} className="flex items-center cursor-pointer text-sm">
                   <input
                     type="radio"
-                    name="guestStatus"
+                    name="attendeesStatus"
                     value={option.value}
-                    checked={formData.guestStatus === option.value}
-                    onChange={(e) => handleInputChange('guestStatus', e.target.value)}
+                    checked={formData.attendeesStatus === option.value}
+                    onChange={(e) => handleInputChange('attendeesStatus', e.target.value)}
                     className="sr-only"
                   />
                   <div className={`w-4 h-4 rounded-full border-2 mr-3 flex items-center justify-center transition-colors ${
-                    formData.guestStatus === option.value
+                    formData.attendeesStatus === option.value
                       ? 'border-teal-500 bg-teal-500'
                       : 'border-gray-300'
                   }`}>
-                    {formData.guestStatus === option.value && (
+                    {formData.attendeesStatus === option.value && (
                       <div className="w-2 h-2 rounded-full bg-white"></div>
                     )}
                   </div>
@@ -326,7 +350,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
                 </label>
               ))}
             </div>
-            {errors.guestStatus && <p className="text-red-500 text-xs mt-1">{errors.guestStatus}</p>}
+            {errors.attendeesStatus && <p className="text-red-500 text-xs mt-1">{errors.attendeesStatus}</p>}
           </div>
 
           {/* Interests - Updated "Becoming a Member" to "Small Group" */}

@@ -26,10 +26,11 @@ export interface SubmissionData {
   suffix: string;
   address: string;
   birthdate: string;
+  dateOfBaptism: string;
   contactNumber: string;
   email: string;
-  date: string;
-  guestStatus: string;
+  dateOfSubmission: string;
+  attendeesStatus: string;
   interests: {
     christian: boolean;
     volunteer: boolean;
@@ -88,7 +89,7 @@ class ApiService {
     page?: number;
     limit?: number;
     search?: string;
-    guestStatus?: string;
+    attendeesStatus?: string;
     dateFrom?: string;
     dateTo?: string;
   }): Promise<ApiResponse> {

@@ -34,6 +34,14 @@ export const validateForm = (formData: FormData): ValidationErrors => {
     }
   }
 
+  // Date of Baptism validation (optional field, but if provided should be valid format)
+  if (formData.dateOfBaptism && formData.dateOfBaptism.trim()) {
+    const dateRegex = /^(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/\d{4}$/;
+    if (!dateRegex.test(formData.dateOfBaptism)) {
+      errors.dateOfBaptism = 'Please enter date in MM/DD/YYYY format';
+    }
+  }
+
   // Contact number validation (Philippine format)
   if (!formData.contactNumber.trim()) {
     errors.contactNumber = 'Contact number is required';
@@ -54,14 +62,14 @@ export const validateForm = (formData: FormData): ValidationErrors => {
     }
   }
 
-  // Date validation
-  if (!formData.date) {
-    errors.date = 'Date is required';
+  // Date of Submission validation
+  if (!formData.dateOfSubmission) {
+    errors.dateOfSubmission = 'Date of submission is required';
   }
 
-  // Guest status validation
-  if (!formData.guestStatus) {
-    errors.guestStatus = 'Please select your guest status';
+  // Attendees status validation
+  if (!formData.attendeesStatus) {
+    errors.attendeesStatus = 'Please select your attendees status';
   }
 
   // At least one interest must be selected

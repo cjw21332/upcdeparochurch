@@ -9,9 +9,10 @@ interface FormSubmission {
   phone: string;
   email: string;
   address: string;
-  guestStatus: '1st Time Guest' | 'Regular Attender';
+  attendeesStatus: '1st Time Guest' | 'Regular Attender';
   birthdate: string;
-  date: string;
+  dateOfBaptism?: string;
+  dateOfSubmission: string;
   infoRequested: string[];
   prayerRequest: string;
   submittedAt?: string;
@@ -27,7 +28,7 @@ interface Stats {
 const AdminDashboard: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [guestStatusFilter, setGuestStatusFilter] = useState<string>('All');
+  const [attendeesStatusFilter, setAttendeesStatusFilter] = useState<string>('All');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [sortBy, setSortBy] = useState('newest-first');
@@ -63,7 +64,7 @@ const AdminDashboard: React.FC = () => {
         page: currentPage,
         limit: itemsPerPage,
         search: searchTerm,
-        guestStatus: guestStatusFilter !== 'All' ? guestStatusFilter : '',
+        attendeesStatus: attendeesStatusFilter !== 'All' ? attendeesStatusFilter : '',
         dateFrom: dateFrom,
         dateTo: dateTo,
       };
@@ -130,7 +131,7 @@ const AdminDashboard: React.FC = () => {
       setLoading(false);
       setLastRefresh(new Date());
     }
-  }, [currentPage, searchTerm, guestStatusFilter, dateFrom, dateTo, sortBy, interestFilters, itemsPerPage]);
+  }, [currentPage, searchTerm, attendeesStatusFilter, dateFrom, dateTo, sortBy, interestFilters, itemsPerPage]);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -232,16 +233,17 @@ const AdminDashboard: React.FC = () => {
   };
 
   const exportToCSV = () => {
-    const headers = ['Name', 'Phone', 'Email', 'Guest Status', 'Birthdate', 'Date of Visit', 'Info Requested', 'Address', 'Prayer Request', 'Submitted At'];
+    const headers = ['Name', 'Phone', 'Email', 'Attendees Status', 'Birthdate', 'Date of Baptism', 'Date of Submission', 'Info Requested', 'Address', 'Prayer Request', 'Submitted At'];
     const csvContent = [
       headers.join(','),
       ...submissions.map(item => [
         `"${item.name}"`,
         item.phone,
         item.email,
-        `"${item.guestStatus}"`,
+        `"${item.attendeesStatus}"`,
         item.birthdate,
-        item.date,
+        item.dateOfBaptism || '',
+        item.dateOfSubmission,
         `"${item.infoRequested.join('; ')}"`,
         `"${item.address}"`,
         `"${item.prayerRequest}"`,
@@ -259,6 +261,12 @@ const AdminDashboard: React.FC = () => {
   };
 
   const formatDate = (dateString: string) => {
+    // Handle both MM/DD/YYYY and YYYY-MM-DD formats
+    if (dateString.includes('/')) {
+      return dateString; // Already in MM/DD/YYYY format
+    }
+    
+    // Convert YYYY-MM-DD to MM/DD/YYYY
     return new Date(dateString).toLocaleDateString('en-US', {
       month: '2-digit',
       day: '2-digit',
@@ -432,16 +440,16 @@ const AdminDashboard: React.FC = () => {
               />
             </div>
 
-            {/* Guest Status Filter */}
+            {/* Attendees Status Filter */}
             <select
-              value={guestStatusFilter}
+              value={attendeesStatusFilter}
               onChange={(e) => {
-                setGuestStatusFilter(e.target.value);
+                setAttendeesStatusFilter(e.target.value);
                 setCurrentPage(1);
               }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
             >
-              <option value="All">All Guest Status</option>
+              <option value="All">All Attendees Status</option>
               <option value="1st Time Guest">1st Time Guest</option>
               <option value="Regular Attender">Regular Attender</option>
             </select>
@@ -589,9 +597,10 @@ const AdminDashboard: React.FC = () => {
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Guest Status</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendees Status</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Birthdate</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Visit Date</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date of Baptism</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date of Submission</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Info Requested</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Address</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prayer Request</th>
@@ -617,18 +626,21 @@ const AdminDashboard: React.FC = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          item.guestStatus === '1st Time Guest' 
+                          item.attendeesStatus === '1st Time Guest' 
                             ? 'bg-blue-100 text-blue-800' 
                             : 'bg-green-100 text-green-800'
                         }`}>
-                          {item.guestStatus}
+                          {item.attendeesStatus}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {item.birthdate}
+                        {item.birthdate || '-'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {formatDate(item.date)}
+                        {item.dateOfBaptism || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {formatDate(item.dateOfSubmission)}
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap gap-1">

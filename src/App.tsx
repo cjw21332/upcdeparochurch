@@ -35,10 +35,11 @@ function App() {
         suffix: pendingFormData.suffix,
         address: pendingFormData.address,
         birthdate: pendingFormData.birthdate,
+        dateOfBaptism: pendingFormData.dateOfBaptism,
         contactNumber: pendingFormData.contactNumber,
         email: pendingFormData.email,
-        date: pendingFormData.date,
-        guestStatus: pendingFormData.guestStatus,
+        dateOfSubmission: pendingFormData.dateOfSubmission,
+        attendeesStatus: pendingFormData.attendeesStatus,
         interests: pendingFormData.interests,
         prayerRequest: pendingFormData.prayerRequest,
       });

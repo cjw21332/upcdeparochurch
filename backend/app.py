@@ -205,9 +205,9 @@ def submit_form():
         
         logger.info(f"Received form submission: {form_data.get('email', 'unknown')}")
         
-        # Validate required fields
+        # Validate required fields - Updated with new field names
         required_fields = ['surname', 'firstName', 'middleName', 'suffix', 'address', 
-                          'birthdate', 'contactNumber', 'email', 'date', 'guestStatus']
+                          'birthdate', 'contactNumber', 'email', 'dateOfSubmission', 'attendeesStatus']
         
         for field in required_fields:
             if field not in form_data or not form_data[field]:
@@ -229,13 +229,13 @@ def submit_form():
         if interests_data.get('baptism', False):
             selected_interests.append('Baptism & Counseling')
         
-        # Convert guest status to readable format
-        guest_status_map = {
+        # Convert attendees status to readable format
+        attendees_status_map = {
             'first-time': '1st Time Guest',
             'regular': 'Regular Attender'
         }
         
-        # Prepare document for MongoDB with precise timestamp
+        # Prepare document for MongoDB with precise timestamp - Updated with new fields
         document = {
             'name': f"{form_data['surname']}, {form_data['firstName']} {form_data['middleName']}",
             'surname': form_data['surname'],
@@ -245,9 +245,10 @@ def submit_form():
             'phone': form_data['contactNumber'],
             'email': form_data['email'],
             'address': form_data['address'],
-            'guestStatus': guest_status_map.get(form_data['guestStatus'], form_data['guestStatus']),
+            'attendeesStatus': attendees_status_map.get(form_data['attendeesStatus'], form_data['attendeesStatus']),
             'birthdate': form_data['birthdate'],
-            'date': form_data['date'],
+            'dateOfBaptism': form_data.get('dateOfBaptism', ''),  # Optional field
+            'dateOfSubmission': form_data['dateOfSubmission'],
             'infoRequested': selected_interests,
             'prayerRequest': form_data.get('prayerRequest', ''),
             'submittedAt': datetime.now(timezone.utc),  # Precise timestamp for sorting
@@ -295,11 +296,11 @@ def get_submissions():
         }), 503
         
     try:
-        # Get query parameters for filtering
+        # Get query parameters for filtering - Updated parameter name
         page = int(request.args.get('page', 1))
         limit = int(request.args.get('limit', 10))
         search = request.args.get('search', '')
-        guest_status = request.args.get('guestStatus', '')
+        attendees_status = request.args.get('attendeesStatus', '')
         date_from = request.args.get('dateFrom', '')
         date_to = request.args.get('dateTo', '')
         
@@ -317,18 +318,18 @@ def get_submissions():
                 {'address': {'$regex': search, '$options': 'i'}}
             ]
         
-        # Add guest status filter
-        if guest_status and guest_status != 'All':
-            query['guestStatus'] = guest_status
+        # Add attendees status filter - Updated field name
+        if attendees_status and attendees_status != 'All':
+            query['attendeesStatus'] = attendees_status
         
-        # Add date range filter
+        # Add date range filter - Updated to use dateOfSubmission
         if date_from or date_to:
             date_query = {}
             if date_from:
                 date_query['$gte'] = date_from
             if date_to:
                 date_query['$lte'] = date_to
-            query['date'] = date_query
+            query['dateOfSubmission'] = date_query
         
         # Calculate skip value for pagination
         skip = (page - 1) * limit
@@ -524,17 +525,17 @@ def get_stats():
         }), 503
         
     try:
-        # Use aggregation pipeline for better performance
+        # Use aggregation pipeline for better performance - Updated field name
         pipeline = [
             {'$match': {'status': 'active'}},
             {'$group': {
                 '_id': None,
                 'totalSubmissions': {'$sum': 1},
                 'firstTimeGuests': {
-                    '$sum': {'$cond': [{'$eq': ['$guestStatus', '1st Time Guest']}, 1, 0]}
+                    '$sum': {'$cond': [{'$eq': ['$attendeesStatus', '1st Time Guest']}, 1, 0]}
                 },
                 'regularAttenders': {
-                    '$sum': {'$cond': [{'$eq': ['$guestStatus', 'Regular Attender']}, 1, 0]}
+                    '$sum': {'$cond': [{'$eq': ['$attendeesStatus', 'Regular Attender']}, 1, 0]}
                 },
                 'prayerRequests': {
                     '$sum': {'$cond': [{'$ne': ['$prayerRequest', '']}, 1, 0]}
