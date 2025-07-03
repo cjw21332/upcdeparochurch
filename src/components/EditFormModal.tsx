@@ -486,7 +486,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                   <label className="block text-sm font-medium text-gray-700 mb-3">
                     Attendees Status <span className="text-red-500">*</span>
                   </label>
-                  <div className="grid grid-cols-1 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {[
                       { value: 'first-time', label: '1st Time Guest' },
                       { value: 'regular', label: 'Regular Attender' },
