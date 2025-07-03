@@ -21,7 +21,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
     dateOfBaptism: '',
     contactNumber: '',
     email: '',
-    dateOfSubmission: new Date().toISOString().split('T')[0],
+    dateOfSubmission: '', // Empty by default
     attendeesStatus: '',
     interests: {
       christian: false,
@@ -48,13 +48,8 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
       value = formatDate(value);
     }
 
-    // Handle date of submission - convert from YYYY-MM-DD to MM/DD/YYYY for display
     if (field === 'dateOfSubmission' && typeof value === 'string') {
-      // If it's coming from date input (YYYY-MM-DD format), convert to MM/DD/YYYY
-      if (value.includes('-') && value.length === 10) {
-        const [year, month, day] = value.split('-');
-        value = `${month}/${day}/${year}`;
-      }
+      value = formatDate(value);
     }
 
     if (field in formData.interests && typeof value === 'boolean') {
@@ -133,7 +128,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
       dateOfBaptism: '',
       contactNumber: '',
       email: '',
-      dateOfSubmission: new Date().toISOString().split('T')[0],
+      dateOfSubmission: '', // Empty by default
       attendeesStatus: '',
       interests: {
         christian: false,
@@ -149,24 +144,6 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
   const handleClose = () => {
     resetForm();
     onClose();
-  };
-
-  // Convert MM/DD/YYYY back to YYYY-MM-DD for date input
-  const getDateInputValue = (dateString: string) => {
-    if (!dateString) return '';
-    
-    // If it's already in YYYY-MM-DD format, return as is
-    if (dateString.includes('-') && dateString.length === 10) {
-      return dateString;
-    }
-    
-    // If it's in MM/DD/YYYY format, convert to YYYY-MM-DD
-    if (dateString.includes('/') && dateString.length === 10) {
-      const [month, day, year] = dateString.split('/');
-      return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-    }
-    
-    return dateString;
   };
 
   if (!isOpen) return null;
@@ -194,9 +171,11 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
                 Date of Submission <span className="text-red-500">*</span>
               </label>
               <input
-                type="date"
-                value={getDateInputValue(formData.dateOfSubmission)}
+                type="text"
+                placeholder="MM/DD/YYYY"
+                value={formData.dateOfSubmission}
                 onChange={(e) => handleInputChange('dateOfSubmission', e.target.value)}
+                maxLength={10}
                 className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
                   errors.dateOfSubmission ? 'border-red-500' : 'border-gray-300'
                 }`}
@@ -340,7 +319,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
               
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Date of Baptism <span className="text-xs text-gray-500">(if you're already baptized)</span>
+                  Date of Baptism <span className="text-xs text-gray-500">(if baptized)</span>
                 </label>
                 <input
                   type="text"

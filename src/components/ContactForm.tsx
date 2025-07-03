@@ -21,7 +21,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
     dateOfBaptism: '',
     contactNumber: '',
     email: '',
-    dateOfSubmission: new Date().toISOString().split('T')[0],
+    dateOfSubmission: '', // Empty by default
     attendeesStatus: '',
     interests: {
       christian: false,
@@ -48,13 +48,8 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
       value = formatDate(value);
     }
 
-    // Handle date of submission - convert from YYYY-MM-DD to MM/DD/YYYY for display
     if (field === 'dateOfSubmission' && typeof value === 'string') {
-      // If it's coming from date input (YYYY-MM-DD format), convert to MM/DD/YYYY
-      if (value.includes('-') && value.length === 10) {
-        const [year, month, day] = value.split('-');
-        value = `${month}/${day}/${year}`;
-      }
+      value = formatDate(value);
     }
 
     if (field in formData.interests && typeof value === 'boolean') {
@@ -108,7 +103,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
       dateOfBaptism: '',
       contactNumber: '',
       email: '',
-      dateOfSubmission: new Date().toISOString().split('T')[0],
+      dateOfSubmission: '', // Empty by default
       attendeesStatus: '',
       interests: {
         christian: false,
@@ -124,24 +119,6 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
   useImperativeHandle(ref, () => ({
     reset: resetForm,
   }));
-
-  // Convert MM/DD/YYYY back to YYYY-MM-DD for date input
-  const getDateInputValue = (dateString: string) => {
-    if (!dateString) return '';
-    
-    // If it's already in YYYY-MM-DD format, return as is
-    if (dateString.includes('-') && dateString.length === 10) {
-      return dateString;
-    }
-    
-    // If it's in MM/DD/YYYY format, convert to YYYY-MM-DD
-    if (dateString.includes('/') && dateString.length === 10) {
-      const [month, day, year] = dateString.split('/');
-      return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-    }
-    
-    return dateString;
-  };
 
   return (
     <div className="w-full max-w-md mx-auto">
@@ -177,15 +154,17 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
       {/* Form Body with consistent width and borders */}
       <div className="bg-white border-l-2 border-r-2 border-gray-300 p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Date of Submission - Moved to top with shorter width */}
+          {/* Date of Submission - Now with MM/DD/YYYY format and no default */}
           <div className="w-1/2">
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Date of Submission <span className="text-red-500">*</span>
             </label>
             <input
-              type="date"
-              value={getDateInputValue(formData.dateOfSubmission)}
+              type="text"
+              placeholder="MM/DD/YYYY"
+              value={formData.dateOfSubmission}
               onChange={(e) => handleInputChange('dateOfSubmission', e.target.value)}
+              maxLength={10}
               className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
                 errors.dateOfSubmission ? 'border-red-500' : 'border-gray-300'
               }`}
@@ -308,7 +287,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             </div>
           </div>
 
-          {/* Birthdate and Date of Baptism - Both with MM/DD/YYYY format */}
+          {/* Birthdate and Date of Baptism - Side by side with compact label */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -329,7 +308,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Date of Baptism <span className="text-xs text-gray-500">(if you're already baptized)</span>
+                Date of Baptism <span className="text-xs text-gray-500">(if baptized)</span>
               </label>
               <input
                 type="text"
