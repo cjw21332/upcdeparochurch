@@ -595,52 +595,55 @@ const AdminDashboard: React.FC = () => {
               </button>
             </div>
 
-            {/* Action Buttons - Moved under Export CSV */}
-            <div className="grid grid-cols-3 gap-3">
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="flex items-center justify-center gap-2 px-3 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200 text-sm"
-              >
-                <Plus size={16} />
-                Add
-              </button>
-              
-              <button
-                onClick={() => setShowEditModal(true)}
-                disabled={submissions.length === 0}
-                className="flex items-center justify-center gap-2 px-3 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-              >
-                <Edit size={16} />
-                Edit
-              </button>
-              
-              <button
-                onClick={() => setShowDeleteModal(true)}
-                disabled={submissions.length === 0}
-                className="flex items-center justify-center gap-2 px-3 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-              >
-                <Trash2 size={16} />
-                Delete
-              </button>
-            </div>
+            {/* Interest Filters and Action Buttons Row */}
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              {/* Interest Filters */}
+              <div className="flex-1">
+                <p className="text-sm font-medium text-gray-700 mb-2">Filter by Information Requested:</p>
+                <div className="flex flex-wrap gap-2">
+                  {['Becoming a Christian', 'Volunteer', 'Small Group', 'Baptism & Counseling'].map(interest => (
+                    <button
+                      key={interest}
+                      onClick={() => handleInterestFilter(interest)}
+                      className={`px-3 py-1 rounded-full text-xs sm:text-sm transition-colors duration-200 ${
+                        interestFilters.includes(interest)
+                          ? 'bg-teal-500 text-white'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      {interest}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-            {/* Interest Filters */}
-            <div>
-              <p className="text-sm font-medium text-gray-700 mb-2">Filter by Information Requested:</p>
-              <div className="grid grid-cols-2 lg:flex lg:flex-wrap gap-2">
-                {['Becoming a Christian', 'Volunteer', 'Small Group', 'Baptism & Counseling'].map(interest => (
-                  <button
-                    key={interest}
-                    onClick={() => handleInterestFilter(interest)}
-                    className={`px-3 py-1 rounded-full text-xs sm:text-sm transition-colors duration-200 ${
-                      interestFilters.includes(interest)
-                        ? 'bg-teal-500 text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                  >
-                    {interest}
-                  </button>
-                ))}
+              {/* Action Buttons */}
+              <div className="flex gap-3 lg:ml-4">
+                <button
+                  onClick={() => setShowAddModal(true)}
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200 text-sm font-medium min-w-[80px]"
+                >
+                  <Plus size={16} />
+                  Add
+                </button>
+                
+                <button
+                  onClick={() => setShowEditModal(true)}
+                  disabled={submissions.length === 0}
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium min-w-[80px]"
+                >
+                  <Edit size={16} />
+                  Edit
+                </button>
+                
+                <button
+                  onClick={() => setShowDeleteModal(true)}
+                  disabled={submissions.length === 0}
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium min-w-[80px]"
+                >
+                  <Trash2 size={16} />
+                  Delete
+                </button>
               </div>
             </div>
           </div>
