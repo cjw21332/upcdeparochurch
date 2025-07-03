@@ -75,10 +75,19 @@ const AdminDashboard: React.FC = () => {
       if (response.status === 'success' && response.data) {
         let fetchedSubmissions = response.data;
         
+        // Ensure infoRequested is always an array to prevent errors
+        fetchedSubmissions = fetchedSubmissions.map((submission: any) => ({
+          ...submission,
+          infoRequested: Array.isArray(submission.infoRequested) ? submission.infoRequested : [],
+          dateOfBaptism: submission.dateOfBaptism || '',
+          attendeesStatus: submission.attendeesStatus || submission.guestStatus || '1st Time Guest', // Fallback for old data
+          dateOfSubmission: submission.dateOfSubmission || submission.date || '' // Fallback for old data
+        }));
+        
         // Apply interest filter on frontend
         if (interestFilters.length > 0) {
           fetchedSubmissions = fetchedSubmissions.filter((submission: FormSubmission) =>
-            interestFilters.some(filter => submission.infoRequested.includes(filter))
+            interestFilters.some(filter => submission.infoRequested && submission.infoRequested.includes(filter))
           );
         }
 
@@ -241,10 +250,10 @@ const AdminDashboard: React.FC = () => {
         item.phone,
         item.email,
         `"${item.attendeesStatus}"`,
-        item.birthdate,
+        item.birthdate || '',
         item.dateOfBaptism || '',
-        item.dateOfSubmission,
-        `"${item.infoRequested.join('; ')}"`,
+        item.dateOfSubmission || '',
+        `"${(item.infoRequested || []).join('; ')}"`,
         `"${item.address}"`,
         `"${item.prayerRequest}"`,
         item.submittedAt ? new Date(item.submittedAt).toLocaleString() : ''
@@ -261,6 +270,8 @@ const AdminDashboard: React.FC = () => {
   };
 
   const formatDate = (dateString: string) => {
+    if (!dateString) return '-';
+    
     // Handle both MM/DD/YYYY and YYYY-MM-DD formats
     if (dateString.includes('/')) {
       return dateString; // Already in MM/DD/YYYY format
@@ -644,7 +655,7 @@ const AdminDashboard: React.FC = () => {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap gap-1">
-                          {item.infoRequested.map(interest => (
+                          {(item.infoRequested || []).map(interest => (
                             <span
                               key={interest}
                               className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getInterestPillColor(interest)}`}
