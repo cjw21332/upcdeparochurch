@@ -4,7 +4,7 @@ import PasswordModal from './PasswordModal';
 import AddFormModal from './AddFormModal';
 import EditFormModal from './EditFormModal';
 import DeleteModal from './DeleteModal';
-import SuccessModal from './SuccessModal';
+import AdminSuccessModal, { SuccessType } from './AdminSuccessModal';
 import { apiService } from '../services/api';
 
 interface FormSubmission {
@@ -68,7 +68,8 @@ const AdminDashboard: React.FC = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
+  const [successType, setSuccessType] = useState<SuccessType>('add');
+  const [deletedCount, setDeletedCount] = useState(1);
   const [editingSubmission, setEditingSubmission] = useState<FormSubmission | null>(null);
 
   const fetchSubmissions = useCallback(async () => {
@@ -219,7 +220,7 @@ const AdminDashboard: React.FC = () => {
 
   const handleAddSuccess = () => {
     setShowAddModal(false);
-    setSuccessMessage('New submission has been added successfully!');
+    setSuccessType('add');
     setShowSuccessModal(true);
     fetchSubmissions();
     fetchStats();
@@ -228,15 +229,16 @@ const AdminDashboard: React.FC = () => {
   const handleEditSuccess = () => {
     setShowEditModal(false);
     setEditingSubmission(null);
-    setSuccessMessage('Submission has been updated successfully!');
+    setSuccessType('edit');
     setShowSuccessModal(true);
     fetchSubmissions();
     fetchStats();
   };
 
-  const handleDeleteSuccess = () => {
+  const handleDeleteSuccess = (count: number = 1) => {
     setShowDeleteModal(false);
-    setSuccessMessage('Selected submissions have been deleted successfully!');
+    setSuccessType('delete');
+    setDeletedCount(count);
     setShowSuccessModal(true);
     fetchSubmissions();
     fetchStats();
@@ -503,7 +505,7 @@ const AdminDashboard: React.FC = () => {
               className="flex items-center justify-center gap-2 px-4 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200 text-sm sm:text-base"
             >
               <Plus size={16} />
-              <span className="hidden sm:inline">Add New Submission</span>
+              <span className="hidden sm:inline">Add Information</span>
               <span className="sm:hidden">Add New</span>
             </button>
             
@@ -513,7 +515,7 @@ const AdminDashboard: React.FC = () => {
               className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
             >
               <Edit size={16} />
-              <span className="hidden sm:inline">Edit Submission</span>
+              <span className="hidden sm:inline">Update Information</span>
               <span className="sm:hidden">Edit</span>
             </button>
             
@@ -523,7 +525,7 @@ const AdminDashboard: React.FC = () => {
               className="flex items-center justify-center gap-2 px-4 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
             >
               <Trash2 size={16} />
-              <span className="hidden sm:inline">Delete Submissions</span>
+              <span className="hidden sm:inline">Delete Selected</span>
               <span className="sm:hidden">Delete</span>
             </button>
           </div>
@@ -1001,10 +1003,11 @@ const AdminDashboard: React.FC = () => {
         submissions={submissions}
       />
 
-      <SuccessModal
+      <AdminSuccessModal
         isOpen={showSuccessModal}
         onClose={() => setShowSuccessModal(false)}
-        message={successMessage}
+        type={successType}
+        count={deletedCount}
       />
     </div>
   );

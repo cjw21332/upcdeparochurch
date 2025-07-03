@@ -24,7 +24,7 @@ interface FormSubmission {
 interface DeleteModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (count: number) => void;
   submissions: FormSubmission[];
 }
 
@@ -72,8 +72,9 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, onClose, onSuccess, s
       const deletePromises = selectedIds.map(id => apiService.deleteSubmission(id));
       await Promise.all(deletePromises);
       
+      const deletedCount = selectedIds.length;
       resetModal();
-      onSuccess();
+      onSuccess(deletedCount);
     } catch (error) {
       console.error('Error deleting submissions:', error);
       alert('Failed to delete submissions. Please try again.');
