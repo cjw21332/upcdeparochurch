@@ -340,7 +340,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
               
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Date of Baptism (if you're already baptized)
+                  Date of Baptism <span className="text-xs text-gray-500">(if you're already baptized)</span>
                 </label>
                 <input
                   type="text"
