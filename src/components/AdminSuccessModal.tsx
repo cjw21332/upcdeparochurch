@@ -43,7 +43,7 @@ const AdminSuccessModal: React.FC<AdminSuccessModalProps> = ({
           icon: <Edit className="h-10 w-10 text-blue-600" />,
           iconBg: 'bg-blue-100',
           title: 'Information Updated Successfully!',
-          message: 'The information has been updated.',
+          message: 'The information has been edited.',
           color: 'text-blue-600'
         };
       case 'delete':

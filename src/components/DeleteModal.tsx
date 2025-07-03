@@ -76,8 +76,8 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, onClose, onSuccess, s
       resetModal();
       onSuccess(deletedCount);
     } catch (error) {
-      console.error('Error deleting submissions:', error);
-      alert('Failed to delete submissions. Please try again.');
+      console.error('Error deleting information:', error);
+      alert('Failed to delete information. Please try again.');
     } finally {
       setIsDeleting(false);
     }
@@ -101,7 +101,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, onClose, onSuccess, s
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between p-6 border-b">
-          <h2 className="text-xl font-semibold text-gray-900">Delete Submissions</h2>
+          <h2 className="text-xl font-semibold text-gray-900">Delete Information</h2>
           {!isDeleting && (
             <button
               onClick={handleClose}
@@ -150,7 +150,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, onClose, onSuccess, s
                     )}
                   </div>
                   <span className="text-sm font-medium text-gray-700">
-                    Select All ({filteredSubmissions.length} submissions)
+                    Select All ({filteredSubmissions.length} information)
                   </span>
                 </label>
               </div>
@@ -159,7 +159,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, onClose, onSuccess, s
               {selectedIds.length > 0 && (
                 <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
                   <p className="text-red-800 text-sm">
-                    {selectedIds.length} submission{selectedIds.length !== 1 ? 's' : ''} selected for deletion
+                    {selectedIds.length} information{selectedIds.length !== 1 ? ' entries' : ' entry'} selected for deletion
                   </p>
                 </div>
               )}
@@ -167,7 +167,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, onClose, onSuccess, s
               {/* Submissions List */}
               <div className="space-y-2 max-h-96 overflow-y-auto">
                 {filteredSubmissions.length === 0 ? (
-                  <p className="text-gray-500 text-center py-8">No submissions found</p>
+                  <p className="text-gray-500 text-center py-8">No information found</p>
                 ) : (
                   filteredSubmissions.map((submission) => (
                     <div
@@ -233,7 +233,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, onClose, onSuccess, s
               </div>
               <h3 className="text-lg font-medium text-gray-900 mb-2">Confirm Deletion</h3>
               <p className="text-gray-600 mb-6">
-                You are about to permanently delete {selectedIds.length} submission{selectedIds.length !== 1 ? 's' : ''}. 
+                You are about to permanently delete {selectedIds.length} information{selectedIds.length !== 1 ? ' entries' : ' entry'}. 
                 This action cannot be undone and the data will be permanently removed from the database.
               </p>
               

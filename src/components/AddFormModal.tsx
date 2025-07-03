@@ -103,11 +103,11 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
         resetForm();
         onSuccess();
       } else {
-        alert(`Failed to add submission: ${response.message || 'Unknown error'}`);
+        alert(`Failed to add information: ${response.message || 'Unknown error'}`);
       }
     } catch (error) {
-      console.error('Error adding submission:', error);
-      alert('Failed to add submission. Please try again.');
+      console.error('Error adding information:', error);
+      alert('Failed to add information. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -148,7 +148,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between p-6 border-b">
-          <h2 className="text-xl font-semibold text-gray-900">Add New Submission</h2>
+          <h2 className="text-xl font-semibold text-gray-900">Add New Information</h2>
           {!isSubmitting && (
             <button
               onClick={handleClose}
@@ -439,7 +439,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
               className="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 flex items-center gap-2"
             >
               {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isSubmitting ? 'Adding...' : 'Add Submission'}
+              {isSubmitting ? 'Adding...' : 'Add Information'}
             </button>
           </div>
         </div>
