@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Filter, Download, LogOut, Eye, EyeOff, Calendar, Users, Mail, Phone, ArrowLeft, Loader2, RefreshCw, AlertCircle, Plus, Edit, Trash2, X } from 'lucide-react';
+import { Search, Filter, Download, LogOut, Eye, EyeOff, Calendar, Users, Mail, Phone, ArrowLeft, Loader2, RefreshCw, AlertCircle, Plus, Edit, Trash2, X, Menu } from 'lucide-react';
 import PasswordModal from './PasswordModal';
 import AddFormModal from './AddFormModal';
 import EditFormModal from './EditFormModal';
@@ -45,6 +45,10 @@ const AdminDashboard: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
+  // Mobile states
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+
   // Data states
   const [submissions, setSubmissions] = useState<FormSubmission[]>([]);
   const [stats, setStats] = useState<Stats>({
@@ -87,7 +91,6 @@ const AdminDashboard: React.FC = () => {
       if (response.status === 'success' && response.data) {
         let fetchedSubmissions = response.data;
         
-        // Ensure infoRequested is always an array to prevent errors
         fetchedSubmissions = fetchedSubmissions.map((submission: any) => ({
           ...submission,
           infoRequested: Array.isArray(submission.infoRequested) ? submission.infoRequested : [],
@@ -96,14 +99,12 @@ const AdminDashboard: React.FC = () => {
           dateOfSubmission: submission.dateOfSubmission || submission.date || ''
         }));
         
-        // Apply interest filter on frontend
         if (interestFilters.length > 0) {
           fetchedSubmissions = fetchedSubmissions.filter((submission: FormSubmission) =>
             interestFilters.some(filter => submission.infoRequested && submission.infoRequested.includes(filter))
           );
         }
 
-        // Apply sorting based on submission time
         fetchedSubmissions.sort((a: FormSubmission, b: FormSubmission) => {
           switch (sortBy) {
             case 'name-asc': {
@@ -168,7 +169,6 @@ const AdminDashboard: React.FC = () => {
     }
   }, []);
 
-  // Auto-refresh functionality - every 10 minutes
   useEffect(() => {
     if (isAuthenticated) {
       fetchSubmissions();
@@ -177,18 +177,17 @@ const AdminDashboard: React.FC = () => {
       const interval = setInterval(() => {
         fetchSubmissions();
         fetchStats();
-      }, 600000); // 10 minutes
+      }, 600000);
 
       return () => clearInterval(interval);
     }
   }, [isAuthenticated, fetchSubmissions, fetchStats]);
 
-  // Separate effect for filter changes to provide immediate feedback
   useEffect(() => {
     if (isAuthenticated) {
       const debounceTimer = setTimeout(() => {
         fetchSubmissions();
-      }, 300); // 300ms debounce for search
+      }, 300);
 
       return () => clearTimeout(debounceTimer);
     }
@@ -306,27 +305,51 @@ const AdminDashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Mobile Menu Overlay */}
+      {isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Sticky Header */}
       <div className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
+            {/* Mobile Menu Button */}
             <div className="flex items-center gap-4">
-              <img 
-                src="/images/logo1.png" 
-                alt="UPC Deparo Church Logo" 
-                className="h-12 w-12 object-contain"
-              />
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">UPC Deparo Admin Dashboard</h1>
-                <div className="flex items-center gap-4">
-                  <p className="text-sm text-gray-600">View Submitted Form Data</p>
-                  <div className="text-xs text-gray-500">
-                    Last refresh: {lastRefresh.toLocaleTimeString()} (Auto-refresh: 10 min)
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="lg:hidden p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+              >
+                <Menu size={20} />
+              </button>
+              
+              <div className="flex items-center gap-4">
+                <img 
+                  src="/images/logo1.png" 
+                  alt="UPC Deparo Church Logo" 
+                  className="h-8 w-8 sm:h-12 sm:w-12 object-contain"
+                />
+                <div className="hidden sm:block">
+                  <h1 className="text-lg sm:text-2xl font-bold text-gray-900">UPC Deparo Admin Dashboard</h1>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                    <p className="text-xs sm:text-sm text-gray-600">View Submitted Form Data</p>
+                    <div className="text-xs text-gray-500">
+                      Last refresh: {lastRefresh.toLocaleTimeString()} (Auto-refresh: 10 min)
+                    </div>
                   </div>
+                </div>
+                <div className="sm:hidden">
+                  <h1 className="text-lg font-bold text-gray-900">Admin</h1>
+                  <p className="text-xs text-gray-600">Dashboard</p>
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+
+            {/* Desktop Action Buttons */}
+            <div className="hidden lg:flex items-center gap-3">
               <button
                 onClick={handleRefresh}
                 disabled={loading}
@@ -350,8 +373,43 @@ const AdminDashboard: React.FC = () => {
                 Logout
               </button>
             </div>
+
+            {/* Mobile Action Buttons */}
+            <div className="flex lg:hidden items-center gap-2">
+              <button
+                onClick={handleRefresh}
+                disabled={loading}
+                className="p-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50"
+              >
+                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+              </button>
+              <button
+                onClick={handleLogout}
+                className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200"
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
           </div>
         </div>
+
+        {/* Mobile Menu */}
+        {isMobileMenuOpen && (
+          <div className="lg:hidden absolute top-full left-0 right-0 bg-white border-b border-gray-200 shadow-lg z-30">
+            <div className="px-4 py-3 space-y-2">
+              <button
+                onClick={() => {
+                  handleBackToForm();
+                  setIsMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-100 rounded-lg"
+              >
+                <ArrowLeft size={16} />
+                Back to Form
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Error Message */}
@@ -375,58 +433,58 @@ const AdminDashboard: React.FC = () => {
 
       {/* Stats Cards */}
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-teal-100 rounded-lg">
-                <Users className="w-5 h-5 text-teal-600" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+          <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="p-1.5 sm:p-2 bg-teal-100 rounded-lg">
+                <Users className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-600">Total Submissions</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : stats.totalSubmissions}
+                <p className="text-xs sm:text-sm text-gray-600">Total Submissions</p>
+                <p className="text-lg sm:text-2xl font-bold text-gray-900">
+                  {loading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : stats.totalSubmissions}
                 </p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <Users className="w-5 h-5 text-blue-600" />
+          <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="p-1.5 sm:p-2 bg-blue-100 rounded-lg">
+                <Users className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-600">First Time Guests</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : stats.firstTimeGuests}
+                <p className="text-xs sm:text-sm text-gray-600">First Time Guests</p>
+                <p className="text-lg sm:text-2xl font-bold text-gray-900">
+                  {loading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : stats.firstTimeGuests}
                 </p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-100 rounded-lg">
-                <Users className="w-5 h-5 text-green-600" />
+          <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="p-1.5 sm:p-2 bg-green-100 rounded-lg">
+                <Users className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-600">Regular Attenders</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : stats.regularAttenders}
+                <p className="text-xs sm:text-sm text-gray-600">Regular Attenders</p>
+                <p className="text-lg sm:text-2xl font-bold text-gray-900">
+                  {loading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : stats.regularAttenders}
                 </p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <Mail className="w-5 h-5 text-purple-600" />
+          <div className="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="p-1.5 sm:p-2 bg-purple-100 rounded-lg">
+                <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-600">Prayer Requests</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : stats.prayerRequests}
+                <p className="text-xs sm:text-sm text-gray-600">Prayer Requests</p>
+                <p className="text-lg sm:text-2xl font-bold text-gray-900">
+                  {loading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : stats.prayerRequests}
                 </p>
               </div>
             </div>
@@ -434,149 +492,163 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Action Buttons Row */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
           <div className="flex items-center gap-2 mb-4">
             <h2 className="text-lg font-semibold text-gray-900">Actions</h2>
           </div>
           
-          <div className="flex flex-wrap gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200"
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200 text-sm sm:text-base"
             >
               <Plus size={16} />
-              Add New Submission
+              <span className="hidden sm:inline">Add New Submission</span>
+              <span className="sm:hidden">Add New</span>
             </button>
             
             <button
               onClick={() => setShowEditModal(true)}
               disabled={submissions.length === 0}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
             >
               <Edit size={16} />
-              Edit Submission
+              <span className="hidden sm:inline">Edit Submission</span>
+              <span className="sm:hidden">Edit</span>
             </button>
             
             <button
               onClick={() => setShowDeleteModal(true)}
               disabled={submissions.length === 0}
-              className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
             >
               <Trash2 size={16} />
-              Delete Submissions
+              <span className="hidden sm:inline">Delete Submissions</span>
+              <span className="sm:hidden">Delete</span>
             </button>
           </div>
         </div>
 
         {/* Filter Section */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
-          <div className="flex items-center gap-2 mb-4">
-            <Filter className="w-5 h-5 text-gray-600" />
-            <h2 className="text-lg font-semibold text-gray-900">Filters & Search</h2>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-            {/* Search */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <input
-                type="text"
-                placeholder="Search name, email, phone, address..."
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-              />
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Filter className="w-5 h-5 text-gray-600" />
+              <h2 className="text-lg font-semibold text-gray-900">Filters & Search</h2>
             </div>
-
-            {/* Attendees Status Filter */}
-            <select
-              value={attendeesStatusFilter}
-              onChange={(e) => {
-                setAttendeesStatusFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-            >
-              <option value="All">All Attendees Status</option>
-              <option value="1st Time Guest">1st Time Guest</option>
-              <option value="Regular Attender">Regular Attender</option>
-            </select>
-
-            {/* Date From */}
-            <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => {
-                  setDateFrom(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-                placeholder="From Date"
-              />
-            </div>
-
-            {/* Date To */}
-            <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => {
-                  setDateTo(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-                placeholder="To Date"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Sort */}
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-            >
-              <option value="newest-first">Newest First</option>
-              <option value="oldest-first">Oldest First</option>
-              <option value="name-asc">Name (A-Z)</option>
-              <option value="name-desc">Name (Z-A)</option>
-            </select>
-
-            {/* Export Button */}
             <button
-              onClick={exportToCSV}
-              disabled={submissions.length === 0}
-              className="flex items-center justify-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
+              className="lg:hidden p-2 text-gray-600 hover:text-gray-900"
             >
-              <Download size={16} />
-              Export CSV ({submissions.length} records)
+              {isMobileFiltersOpen ? <X size={20} /> : <Filter size={20} />}
             </button>
           </div>
+          
+          <div className={`space-y-4 ${isMobileFiltersOpen ? 'block' : 'hidden lg:block'}`}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Search */}
+              <div className="relative sm:col-span-2 lg:col-span-1">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <input
+                  type="text"
+                  placeholder="Search name, email, phone..."
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                />
+              </div>
 
-          {/* Interest Filters */}
-          <div className="mt-4">
-            <p className="text-sm font-medium text-gray-700 mb-2">Filter by Information Requested:</p>
-            <div className="flex flex-wrap gap-2">
-              {['Becoming a Christian', 'Volunteer', 'Small Group', 'Baptism & Counseling'].map(interest => (
-                <button
-                  key={interest}
-                  onClick={() => handleInterestFilter(interest)}
-                  className={`px-3 py-1 rounded-full text-sm transition-colors duration-200 ${
-                    interestFilters.includes(interest)
-                      ? 'bg-teal-500 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  {interest}
-                </button>
-              ))}
+              {/* Attendees Status Filter */}
+              <select
+                value={attendeesStatusFilter}
+                onChange={(e) => {
+                  setAttendeesStatusFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+              >
+                <option value="All">All Attendees Status</option>
+                <option value="1st Time Guest">1st Time Guest</option>
+                <option value="Regular Attender">Regular Attender</option>
+              </select>
+
+              {/* Date From */}
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => {
+                    setDateFrom(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                  placeholder="From Date"
+                />
+              </div>
+
+              {/* Date To */}
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => {
+                    setDateTo(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                  placeholder="To Date"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Sort */}
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+              >
+                <option value="newest-first">Newest First</option>
+                <option value="oldest-first">Oldest First</option>
+                <option value="name-asc">Name (A-Z)</option>
+                <option value="name-desc">Name (Z-A)</option>
+              </select>
+
+              {/* Export Button */}
+              <button
+                onClick={exportToCSV}
+                disabled={submissions.length === 0}
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+              >
+                <Download size={16} />
+                <span className="hidden sm:inline">Export CSV ({submissions.length} records)</span>
+                <span className="sm:hidden">Export ({submissions.length})</span>
+              </button>
+            </div>
+
+            {/* Interest Filters */}
+            <div>
+              <p className="text-sm font-medium text-gray-700 mb-2">Filter by Information Requested:</p>
+              <div className="grid grid-cols-2 lg:flex lg:flex-wrap gap-2">
+                {['Becoming a Christian', 'Volunteer', 'Small Group', 'Baptism & Counseling'].map(interest => (
+                  <button
+                    key={interest}
+                    onClick={() => handleInterestFilter(interest)}
+                    className={`px-3 py-1 rounded-full text-xs sm:text-sm transition-colors duration-200 ${
+                      interestFilters.includes(interest)
+                        ? 'bg-teal-500 text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    {interest}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -601,50 +673,145 @@ const AdminDashboard: React.FC = () => {
           )}
 
           {!loading && submissions.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendees Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Birthdate</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date of Baptism</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date of Submission</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Info Requested</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Address</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prayer Request</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {submissions.map((item, index) => (
-                    <tr key={item.id} className={`hover:bg-gray-50 transition-colors duration-150 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}`}>
-                      <td className="px-6 py-4 whitespace-nowrap">
+            <>
+              {/* Desktop Table */}
+              <div className="hidden lg:block overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendees Status</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Birthdate</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date of Baptism</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date of Submission</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Info Requested</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Address</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prayer Request</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {submissions.map((item, index) => (
+                      <tr key={item.id} className={`hover:bg-gray-50 transition-colors duration-150 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}`}>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <button
+                            onClick={() => handleEdit(item)}
+                            className="text-blue-600 hover:text-blue-800 mr-3"
+                            title="Edit"
+                          >
+                            <Edit size={16} />
+                          </button>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-medium text-gray-900">{item.name}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">
+                            <div className="flex items-center gap-1 mb-1">
+                              <Phone className="w-3 h-3 text-gray-400" />
+                              <span>{item.phone}</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Mail className="w-3 h-3 text-gray-400" />
+                              <span className="text-xs">{item.email}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                            item.attendeesStatus === '1st Time Guest' 
+                              ? 'bg-blue-100 text-blue-800' 
+                              : 'bg-green-100 text-green-800'
+                          }`}>
+                            {item.attendeesStatus}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {item.birthdate || '-'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {item.dateOfBaptism || '-'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {formatDate(item.dateOfSubmission)}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex flex-wrap gap-1">
+                            {(item.infoRequested || []).map(interest => (
+                              <span
+                                key={interest}
+                                className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getInterestPillColor(interest)}`}
+                              >
+                                {interest}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-900 max-w-xs">
+                          <div className="truncate" title={item.address}>
+                            {item.address}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-900 max-w-xs">
+                          {item.prayerRequest ? (
+                            <div>
+                              <div className={`${expandedPrayer === item.id ? '' : 'truncate'}`}>
+                                {item.prayerRequest}
+                              </div>
+                              {item.prayerRequest.length > 50 && (
+                                <button
+                                  onClick={() => setExpandedPrayer(expandedPrayer === item.id ? null : item.id)}
+                                  className="text-teal-600 hover:text-teal-800 text-xs mt-1 flex items-center gap-1"
+                                >
+                                  {expandedPrayer === item.id ? (
+                                    <>
+                                      <EyeOff className="w-3 h-3" />
+                                      Show less
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Eye className="w-3 h-3" />
+                                      Read more
+                                    </>
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 italic">No prayer request</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Cards */}
+              <div className="lg:hidden divide-y divide-gray-200">
+                {submissions.map((item) => (
+                  <div key={item.id} className="p-4 hover:bg-gray-50 transition-colors duration-150">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <h3 className="font-medium text-gray-900 text-sm">{item.name}</h3>
+                        <div className="flex items-center gap-1 mt-1">
+                          <Phone className="w-3 h-3 text-gray-400" />
+                          <span className="text-xs text-gray-600">{item.phone}</span>
+                        </div>
+                        <div className="flex items-center gap-1 mt-1">
+                          <Mail className="w-3 h-3 text-gray-400" />
+                          <span className="text-xs text-gray-600">{item.email}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleEdit(item)}
-                          className="text-blue-600 hover:text-blue-800 mr-3"
+                          className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
                           title="Edit"
                         >
                           <Edit size={16} />
                         </button>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900">{item.name}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">
-                          <div className="flex items-center gap-1 mb-1">
-                            <Phone className="w-3 h-3 text-gray-400" />
-                            <span>{item.phone}</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Mail className="w-3 h-3 text-gray-400" />
-                            <span className="text-xs">{item.email}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
                           item.attendeesStatus === '1st Time Guest' 
                             ? 'bg-blue-100 text-blue-800' 
@@ -652,18 +819,32 @@ const AdminDashboard: React.FC = () => {
                         }`}>
                           {item.attendeesStatus}
                         </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {item.birthdate || '-'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {item.dateOfBaptism || '-'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {formatDate(item.dateOfSubmission)}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex flex-wrap gap-1">
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <span className="text-gray-500">Birthdate:</span>
+                        <p className="text-gray-900">{item.birthdate || '-'}</p>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Baptism:</span>
+                        <p className="text-gray-900">{item.dateOfBaptism || '-'}</p>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Submitted:</span>
+                        <p className="text-gray-900">{formatDate(item.dateOfSubmission)}</p>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Address:</span>
+                        <p className="text-gray-900 truncate" title={item.address}>{item.address}</p>
+                      </div>
+                    </div>
+
+                    {(item.infoRequested || []).length > 0 && (
+                      <div className="mt-3">
+                        <span className="text-xs text-gray-500">Interests:</span>
+                        <div className="flex flex-wrap gap-1 mt-1">
                           {(item.infoRequested || []).map(interest => (
                             <span
                               key={interest}
@@ -673,46 +854,41 @@ const AdminDashboard: React.FC = () => {
                             </span>
                           ))}
                         </div>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 max-w-xs">
-                        <div className="truncate" title={item.address}>
-                          {item.address}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 max-w-xs">
-                        {item.prayerRequest ? (
-                          <div>
-                            <div className={`${expandedPrayer === item.id ? '' : 'truncate'}`}>
-                              {item.prayerRequest}
-                            </div>
-                            {item.prayerRequest.length > 50 && (
-                              <button
-                                onClick={() => setExpandedPrayer(expandedPrayer === item.id ? null : item.id)}
-                                className="text-teal-600 hover:text-teal-800 text-xs mt-1 flex items-center gap-1"
-                              >
-                                {expandedPrayer === item.id ? (
-                                  <>
-                                    <EyeOff className="w-3 h-3" />
-                                    Show less
-                                  </>
-                                ) : (
-                                  <>
-                                    <Eye className="w-3 h-3" />
-                                    Read more
-                                  </>
-                                )}
-                              </button>
-                            )}
+                      </div>
+                    )}
+
+                    {item.prayerRequest && (
+                      <div className="mt-3">
+                        <span className="text-xs text-gray-500">Prayer Request:</span>
+                        <div className="mt-1">
+                          <div className={`text-xs text-gray-900 ${expandedPrayer === item.id ? '' : 'line-clamp-2'}`}>
+                            {item.prayerRequest}
                           </div>
-                        ) : (
-                          <span className="text-gray-400 italic">No prayer request</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                          {item.prayerRequest.length > 100 && (
+                            <button
+                              onClick={() => setExpandedPrayer(expandedPrayer === item.id ? null : item.id)}
+                              className="text-teal-600 hover:text-teal-800 text-xs mt-1 flex items-center gap-1"
+                            >
+                              {expandedPrayer === item.id ? (
+                                <>
+                                  <EyeOff className="w-3 h-3" />
+                                  Show less
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="w-3 h-3" />
+                                  Read more
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
           )}
 
           {/* Pagination */}
@@ -727,6 +903,9 @@ const AdminDashboard: React.FC = () => {
                   >
                     Previous
                   </button>
+                  <span className="text-sm text-gray-700 flex items-center">
+                    Page {currentPage} of {totalPages}
+                  </span>
                   <button
                     onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                     disabled={currentPage === totalPages}
