@@ -1,11 +1,19 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Filter, Download, LogOut, Eye, EyeOff, Calendar, Users, Mail, Phone, ArrowLeft, Loader2, RefreshCw, AlertCircle, Trash2 } from 'lucide-react';
+import { Search, Filter, Download, LogOut, Eye, EyeOff, Calendar, Users, Mail, Phone, ArrowLeft, Loader2, RefreshCw, AlertCircle, Plus, Edit, Trash2, X } from 'lucide-react';
 import PasswordModal from './PasswordModal';
+import AddFormModal from './AddFormModal';
+import EditFormModal from './EditFormModal';
+import DeleteModal from './DeleteModal';
+import SuccessModal from './SuccessModal';
 import { apiService } from '../services/api';
 
 interface FormSubmission {
   id: string;
   name: string;
+  surname: string;
+  firstName: string;
+  middleName: string;
+  suffix: string;
   phone: string;
   email: string;
   address: string;
@@ -51,9 +59,13 @@ const AdminDashboard: React.FC = () => {
   const [totalSubmissions, setTotalSubmissions] = useState(0);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
 
-  // Batch delete states
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  // Modal states
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [editingSubmission, setEditingSubmission] = useState<FormSubmission | null>(null);
 
   const fetchSubmissions = useCallback(async () => {
     setLoading(true);
@@ -80,8 +92,8 @@ const AdminDashboard: React.FC = () => {
           ...submission,
           infoRequested: Array.isArray(submission.infoRequested) ? submission.infoRequested : [],
           dateOfBaptism: submission.dateOfBaptism || '',
-          attendeesStatus: submission.attendeesStatus || submission.guestStatus || '1st Time Guest', // Fallback for old data
-          dateOfSubmission: submission.dateOfSubmission || submission.date || '' // Fallback for old data
+          attendeesStatus: submission.attendeesStatus || submission.guestStatus || '1st Time Guest',
+          dateOfSubmission: submission.dateOfSubmission || submission.date || ''
         }));
         
         // Apply interest filter on frontend
@@ -101,14 +113,12 @@ const AdminDashboard: React.FC = () => {
               return b.name.localeCompare(a.name);
             }
             case 'oldest-first': {
-              // Oldest first - based on actual submission time
               const timeA = a.submittedAt ? new Date(a.submittedAt).getTime() : 0;
               const timeB = b.submittedAt ? new Date(b.submittedAt).getTime() : 0;
               return timeA - timeB;
             }
             case 'newest-first':
             default: {
-              // Newest first - based on actual submission time
               const timeA2 = a.submittedAt ? new Date(a.submittedAt).getTime() : 0;
               const timeB2 = b.submittedAt ? new Date(b.submittedAt).getTime() : 0;
               return timeB2 - timeA2;
@@ -161,11 +171,9 @@ const AdminDashboard: React.FC = () => {
   // Auto-refresh functionality - every 10 minutes
   useEffect(() => {
     if (isAuthenticated) {
-      // Initial fetch
       fetchSubmissions();
       fetchStats();
       
-      // Set up auto-refresh every 10 minutes (600,000 ms)
       const interval = setInterval(() => {
         fetchSubmissions();
         fetchStats();
@@ -207,38 +215,37 @@ const AdminDashboard: React.FC = () => {
         ? prev.filter(i => i !== interest)
         : [...prev, interest]
     );
-    setCurrentPage(1); // Reset to first page when filter changes
+    setCurrentPage(1);
   };
 
-  const handleBatchDelete = async () => {
-    if (!showDeleteConfirm) {
-      setShowDeleteConfirm(true);
-      return;
-    }
+  const handleAddSuccess = () => {
+    setShowAddModal(false);
+    setSuccessMessage('New submission has been added successfully!');
+    setShowSuccessModal(true);
+    fetchSubmissions();
+    fetchStats();
+  };
 
-    setIsDeleting(true);
-    try {
-      console.log('🗑️ Starting batch delete of all submissions...');
-      const response = await apiService.batchDeleteSubmissions();
-      
-      if (response.status === 'success') {
-        console.log('✅ Batch delete successful');
-        // Refresh data after successful deletion
-        await fetchSubmissions();
-        await fetchStats();
-        setShowDeleteConfirm(false);
-        alert('All submissions have been successfully deleted.');
-      } else {
-        console.error('❌ Batch delete failed:', response.message);
-        alert(`Failed to delete submissions: ${response.message}`);
-      }
-    } catch (error) {
-      console.error('❌ Error during batch delete:', error);
-      alert('Failed to delete submissions. Please try again.');
-    } finally {
-      setIsDeleting(false);
-      setShowDeleteConfirm(false);
-    }
+  const handleEditSuccess = () => {
+    setShowEditModal(false);
+    setEditingSubmission(null);
+    setSuccessMessage('Submission has been updated successfully!');
+    setShowSuccessModal(true);
+    fetchSubmissions();
+    fetchStats();
+  };
+
+  const handleDeleteSuccess = () => {
+    setShowDeleteModal(false);
+    setSuccessMessage('Selected submissions have been deleted successfully!');
+    setShowSuccessModal(true);
+    fetchSubmissions();
+    fetchStats();
+  };
+
+  const handleEdit = (submission: FormSubmission) => {
+    setEditingSubmission(submission);
+    setShowEditModal(true);
   };
 
   const exportToCSV = () => {
@@ -272,12 +279,10 @@ const AdminDashboard: React.FC = () => {
   const formatDate = (dateString: string) => {
     if (!dateString) return '-';
     
-    // Handle both MM/DD/YYYY and YYYY-MM-DD formats
     if (dateString.includes('/')) {
-      return dateString; // Already in MM/DD/YYYY format
+      return dateString;
     }
     
-    // Convert YYYY-MM-DD to MM/DD/YYYY
     return new Date(dateString).toLocaleDateString('en-US', {
       month: '2-digit',
       day: '2-digit',
@@ -428,6 +433,41 @@ const AdminDashboard: React.FC = () => {
           </div>
         </div>
 
+        {/* Action Buttons Row */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+          <div className="flex items-center gap-2 mb-4">
+            <h2 className="text-lg font-semibold text-gray-900">Actions</h2>
+          </div>
+          
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200"
+            >
+              <Plus size={16} />
+              Add New Submission
+            </button>
+            
+            <button
+              onClick={() => setShowEditModal(true)}
+              disabled={submissions.length === 0}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Edit size={16} />
+              Edit Submission
+            </button>
+            
+            <button
+              onClick={() => setShowDeleteModal(true)}
+              disabled={submissions.length === 0}
+              className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Trash2 size={16} />
+              Delete Submissions
+            </button>
+          </div>
+        </div>
+
         {/* Filter Section */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
           <div className="flex items-center gap-2 mb-4">
@@ -496,8 +536,8 @@ const AdminDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Sort - Updated with only 4 options */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Sort */}
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
@@ -518,47 +558,6 @@ const AdminDashboard: React.FC = () => {
               <Download size={16} />
               Export CSV ({submissions.length} records)
             </button>
-
-            {/* Batch Delete Button */}
-            <div className="relative">
-              {!showDeleteConfirm ? (
-                <button
-                  onClick={handleBatchDelete}
-                  disabled={submissions.length === 0 || isDeleting}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Trash2 size={16} />
-                  Delete All Data
-                </button>
-              ) : (
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setShowDeleteConfirm(false)}
-                    disabled={isDeleting}
-                    className="flex-1 px-3 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors duration-200 text-sm disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleBatchDelete}
-                    disabled={isDeleting}
-                    className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors duration-200 text-sm disabled:opacity-50"
-                  >
-                    {isDeleting ? (
-                      <>
-                        <Loader2 size={14} className="animate-spin" />
-                        Deleting...
-                      </>
-                    ) : (
-                      <>
-                        <Trash2 size={14} />
-                        Confirm Delete
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
 
           {/* Interest Filters */}
@@ -606,6 +605,7 @@ const AdminDashboard: React.FC = () => {
               <table className="w-full">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendees Status</th>
@@ -620,6 +620,15 @@ const AdminDashboard: React.FC = () => {
                 <tbody className="bg-white divide-y divide-gray-200">
                   {submissions.map((item, index) => (
                     <tr key={item.id} className={`hover:bg-gray-50 transition-colors duration-150 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}`}>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <button
+                          onClick={() => handleEdit(item)}
+                          className="text-blue-600 hover:text-blue-800 mr-3"
+                          title="Edit"
+                        >
+                          <Edit size={16} />
+                        </button>
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-gray-900">{item.name}</div>
                       </td>
@@ -786,6 +795,38 @@ const AdminDashboard: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Modals */}
+      <AddFormModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onSuccess={handleAddSuccess}
+      />
+
+      <EditFormModal
+        isOpen={showEditModal}
+        onClose={() => {
+          setShowEditModal(false);
+          setEditingSubmission(null);
+        }}
+        onSuccess={handleEditSuccess}
+        submissions={submissions}
+        editingSubmission={editingSubmission}
+        setEditingSubmission={setEditingSubmission}
+      />
+
+      <DeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onSuccess={handleDeleteSuccess}
+        submissions={submissions}
+      />
+
+      <SuccessModal
+        isOpen={showSuccessModal}
+        onClose={() => setShowSuccessModal(false)}
+        message={successMessage}
+      />
     </div>
   );
 };

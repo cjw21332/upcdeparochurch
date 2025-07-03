@@ -416,6 +416,113 @@ def get_submission(submission_id):
             'error': str(e)
         }), 500
 
+@app.route('/api/submissions/<submission_id>', methods=['PUT', 'OPTIONS'])
+def update_submission(submission_id):
+    """Update a submission"""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'success'}), 200
+    
+    # Check MongoDB connection before proceeding
+    if not check_mongodb_connection():
+        return jsonify({
+            'status': 'error',
+            'message': 'Database connection unavailable. Please try again later.'
+        }), 503
+        
+    try:
+        # Get JSON data from request
+        form_data = request.get_json()
+        
+        if not form_data:
+            return jsonify({
+                'status': 'error',
+                'message': 'No data provided'
+            }), 400
+        
+        logger.info(f"Updating submission {submission_id}: {form_data.get('email', 'unknown')}")
+        
+        # Validate required fields
+        required_fields = ['surname', 'firstName', 'middleName', 'suffix', 'address', 
+                          'birthdate', 'contactNumber', 'email', 'dateOfSubmission', 'attendeesStatus']
+        
+        for field in required_fields:
+            if field not in form_data or not form_data[field]:
+                return jsonify({
+                    'status': 'error',
+                    'message': f'Missing required field: {field}'
+                }), 400
+        
+        # Process interests data
+        interests_data = form_data.get('interests', {})
+        selected_interests = []
+        
+        if interests_data.get('christian', False):
+            selected_interests.append('Becoming a Christian')
+        if interests_data.get('volunteer', False):
+            selected_interests.append('Volunteer')
+        if interests_data.get('member', False):
+            selected_interests.append('Small Group')
+        if interests_data.get('baptism', False):
+            selected_interests.append('Baptism & Counseling')
+        
+        # Convert attendees status to readable format
+        attendees_status_map = {
+            'first-time': '1st Time Guest',
+            'regular': 'Regular Attender'
+        }
+        
+        # Prepare update document
+        update_document = {
+            'name': f"{form_data['surname']}, {form_data['firstName']} {form_data['middleName']}",
+            'surname': form_data['surname'],
+            'firstName': form_data['firstName'],
+            'middleName': form_data['middleName'],
+            'suffix': form_data['suffix'],
+            'phone': form_data['contactNumber'],
+            'email': form_data['email'],
+            'address': form_data['address'],
+            'attendeesStatus': attendees_status_map.get(form_data['attendeesStatus'], form_data['attendeesStatus']),
+            'birthdate': form_data['birthdate'],
+            'dateOfBaptism': form_data.get('dateOfBaptism', ''),
+            'dateOfSubmission': form_data['dateOfSubmission'],
+            'infoRequested': selected_interests,
+            'prayerRequest': form_data.get('prayerRequest', ''),
+            'updatedAt': datetime.now(timezone.utc)
+        }
+        
+        # Update document in MongoDB
+        result = submissions_collection.update_one(
+            {'_id': ObjectId(submission_id)},
+            {'$set': update_document}
+        )
+        
+        if result.modified_count > 0:
+            logger.info(f"✅ Submission updated successfully: {submission_id}")
+            return jsonify({
+                'status': 'success',
+                'message': 'Submission updated successfully',
+                'timestamp': datetime.now(timezone.utc).isoformat()
+            })
+        elif result.matched_count > 0:
+            return jsonify({
+                'status': 'success',
+                'message': 'No changes were made to the submission',
+                'timestamp': datetime.now(timezone.utc).isoformat()
+            })
+        else:
+            return jsonify({
+                'status': 'error',
+                'message': 'Submission not found'
+            }), 404
+            
+    except Exception as e:
+        logger.error(f"❌ Error in update_submission: {str(e)}")
+        return jsonify({
+            'status': 'error',
+            'message': 'Failed to update submission',
+            'error': str(e)
+        }), 500
+
 @app.route('/api/submissions/<submission_id>', methods=['DELETE', 'OPTIONS'])
 def delete_submission(submission_id):
     """Soft delete a submission (mark as inactive)"""
@@ -436,6 +543,7 @@ def delete_submission(submission_id):
         )
         
         if result.modified_count > 0:
+            logger.info(f"✅ Submission deleted successfully: {submission_id}")
             return jsonify({
                 'status': 'success',
                 'message': 'Submission deleted successfully'

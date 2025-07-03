@@ -114,7 +114,16 @@ class ApiService {
     return this.makeRequest(`/submissions/${id}`);
   }
 
+  async updateSubmission(id: string, formData: SubmissionData): Promise<ApiResponse> {
+    console.log('📝 Updating submission:', id, formData);
+    return this.makeRequest(`/submissions/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(formData),
+    });
+  }
+
   async deleteSubmission(id: string): Promise<ApiResponse> {
+    console.log('🗑️ Deleting submission:', id);
     return this.makeRequest(`/submissions/${id}`, {
       method: 'DELETE',
     });
