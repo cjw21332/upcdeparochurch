@@ -335,7 +335,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
               </div>
             </div>
 
-            {/* Attendees Status */}
+            {/* Attendees Status - Single Column Layout for All Devices */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-3">
                 Attendees Status <span className="text-red-500">*</span>
@@ -370,7 +370,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
               {errors.attendeesStatus && <p className="text-red-500 text-xs mt-1">{errors.attendeesStatus}</p>}
             </div>
 
-            {/* Interests */}
+            {/* Interests - Single Column Layout for All Devices */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-3">
                 I'd like more information about <span className="text-red-500">*</span>
