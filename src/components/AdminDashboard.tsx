@@ -493,44 +493,6 @@ const AdminDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Action Buttons Row */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
-          <div className="flex items-center gap-2 mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Actions</h2>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center justify-center gap-2 px-4 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200 text-sm sm:text-base"
-            >
-              <Plus size={16} />
-              <span className="hidden sm:inline">Add Information</span>
-              <span className="sm:hidden">Add New</span>
-            </button>
-            
-            <button
-              onClick={() => setShowEditModal(true)}
-              disabled={submissions.length === 0}
-              className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
-            >
-              <Edit size={16} />
-              <span className="hidden sm:inline">Update Information</span>
-              <span className="sm:hidden">Edit</span>
-            </button>
-            
-            <button
-              onClick={() => setShowDeleteModal(true)}
-              disabled={submissions.length === 0}
-              className="flex items-center justify-center gap-2 px-4 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
-            >
-              <Trash2 size={16} />
-              <span className="hidden sm:inline">Delete Selected</span>
-              <span className="sm:hidden">Delete</span>
-            </button>
-          </div>
-        </div>
-
         {/* Filter Section */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
@@ -633,6 +595,35 @@ const AdminDashboard: React.FC = () => {
               </button>
             </div>
 
+            {/* Action Buttons - Moved under Export CSV */}
+            <div className="grid grid-cols-3 gap-3">
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="flex items-center justify-center gap-2 px-3 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200 text-sm"
+              >
+                <Plus size={16} />
+                Add
+              </button>
+              
+              <button
+                onClick={() => setShowEditModal(true)}
+                disabled={submissions.length === 0}
+                className="flex items-center justify-center gap-2 px-3 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+              >
+                <Edit size={16} />
+                Edit
+              </button>
+              
+              <button
+                onClick={() => setShowDeleteModal(true)}
+                disabled={submissions.length === 0}
+                className="flex items-center justify-center gap-2 px-3 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+              >
+                <Trash2 size={16} />
+                Delete
+              </button>
+            </div>
+
             {/* Interest Filters */}
             <div>
               <p className="text-sm font-medium text-gray-700 mb-2">Filter by Information Requested:</p>
@@ -681,7 +672,6 @@ const AdminDashboard: React.FC = () => {
                 <table className="w-full">
                   <thead className="bg-gray-50 border-b border-gray-200">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendees Status</th>
@@ -696,15 +686,6 @@ const AdminDashboard: React.FC = () => {
                   <tbody className="bg-white divide-y divide-gray-200">
                     {submissions.map((item, index) => (
                       <tr key={item.id} className={`hover:bg-gray-50 transition-colors duration-150 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}`}>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <button
-                            onClick={() => handleEdit(item)}
-                            className="text-blue-600 hover:text-blue-800 mr-3"
-                            title="Edit"
-                          >
-                            <Edit size={16} />
-                          </button>
-                        </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="text-sm font-medium text-gray-900">{item.name}</div>
                         </td>
