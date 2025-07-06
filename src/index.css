@@ -75,6 +75,30 @@
   background: #dc2626;
 }
 
+/* Custom scrollbar for prayer request modal */
+.prayer-request-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #9333ea #e9d5ff;
+}
+
+.prayer-request-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.prayer-request-scrollbar::-webkit-scrollbar-track {
+  background: #e9d5ff;
+  border-radius: 4px;
+}
+
+.prayer-request-scrollbar::-webkit-scrollbar-thumb {
+  background: #9333ea;
+  border-radius: 4px;
+}
+
+.prayer-request-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #7c3aed;
+}
+
 /* Smooth transitions for form elements */
 input, textarea, select {
   transition: all 0.2s ease-in-out;

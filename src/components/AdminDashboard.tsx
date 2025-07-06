@@ -5,6 +5,7 @@ import AddFormModal from './AddFormModal';
 import EditFormModal from './EditFormModal';
 import DeleteModal from './DeleteModal';
 import AdminSuccessModal, { SuccessType } from './AdminSuccessModal';
+import PrayerRequestModal from './PrayerRequestModal';
 import { apiService } from '../services/api';
 
 interface FormSubmission {
@@ -41,7 +42,6 @@ const AdminDashboard: React.FC = () => {
   const [dateTo, setDateTo] = useState('');
   const [sortBy, setSortBy] = useState('newest-first');
   const [interestFilters, setInterestFilters] = useState<string[]>([]);
-  const [expandedPrayer, setExpandedPrayer] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -71,6 +71,11 @@ const AdminDashboard: React.FC = () => {
   const [successType, setSuccessType] = useState<SuccessType>('add');
   const [deletedCount, setDeletedCount] = useState(1);
   const [editingSubmission, setEditingSubmission] = useState<FormSubmission | null>(null);
+
+  // Prayer Request Modal states
+  const [showPrayerModal, setShowPrayerModal] = useState(false);
+  const [selectedPrayerRequest, setSelectedPrayerRequest] = useState('');
+  const [selectedUserName, setSelectedUserName] = useState('');
 
   const fetchSubmissions = useCallback(async () => {
     setLoading(true);
@@ -247,6 +252,12 @@ const AdminDashboard: React.FC = () => {
   const handleEdit = (submission: FormSubmission) => {
     setEditingSubmission(submission);
     setShowEditModal(true);
+  };
+
+  const handlePrayerRequestClick = (prayerRequest: string, userName: string) => {
+    setSelectedPrayerRequest(prayerRequest);
+    setSelectedUserName(userName);
+    setShowPrayerModal(true);
   };
 
   const exportToCSV = () => {
@@ -750,25 +761,16 @@ const AdminDashboard: React.FC = () => {
                         <td className="px-4 py-4">
                           {item.prayerRequest ? (
                             <div>
-                              <div className={`text-sm text-gray-900 break-words leading-tight ${expandedPrayer === item.id ? '' : 'line-clamp-3'}`}>
+                              <div className="text-sm text-gray-900 break-words leading-tight line-clamp-3">
                                 {item.prayerRequest}
                               </div>
                               {item.prayerRequest.length > 100 && (
                                 <button
-                                  onClick={() => setExpandedPrayer(expandedPrayer === item.id ? null : item.id)}
-                                  className="text-teal-600 hover:text-teal-800 text-xs mt-1 flex items-center gap-1"
+                                  onClick={() => handlePrayerRequestClick(item.prayerRequest, item.name)}
+                                  className="text-purple-600 hover:text-purple-800 text-xs mt-1 flex items-center gap-1 font-medium"
                                 >
-                                  {expandedPrayer === item.id ? (
-                                    <>
-                                      <EyeOff className="w-3 h-3" />
-                                      Show less
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Eye className="w-3 h-3" />
-                                      Read more
-                                    </>
-                                  )}
+                                  <Eye className="w-3 h-3" />
+                                  Read more
                                 </button>
                               )}
                             </div>
@@ -855,25 +857,16 @@ const AdminDashboard: React.FC = () => {
                       <div className="mt-2 sm:mt-3">
                         <span className="text-xs text-gray-500">Prayer Request:</span>
                         <div className="mt-1">
-                          <div className={`text-xs text-gray-900 break-words leading-tight ${expandedPrayer === item.id ? '' : 'line-clamp-2'}`}>
+                          <div className="text-xs text-gray-900 break-words leading-tight line-clamp-2">
                             {item.prayerRequest}
                           </div>
                           {item.prayerRequest.length > 100 && (
                             <button
-                              onClick={() => setExpandedPrayer(expandedPrayer === item.id ? null : item.id)}
-                              className="text-teal-600 hover:text-teal-800 text-xs mt-1 flex items-center gap-1"
+                              onClick={() => handlePrayerRequestClick(item.prayerRequest, item.name)}
+                              className="text-purple-600 hover:text-purple-800 text-xs mt-1 flex items-center gap-1 font-medium"
                             >
-                              {expandedPrayer === item.id ? (
-                                <>
-                                  <EyeOff className="w-3 h-3" />
-                                  Show less
-                                </>
-                              ) : (
-                                <>
-                                  <Eye className="w-3 h-3" />
-                                  Read more
-                                </>
-                              )}
+                              <Eye className="w-3 h-3" />
+                              Read more
                             </button>
                           )}
                         </div>
@@ -1000,6 +993,14 @@ const AdminDashboard: React.FC = () => {
         onClose={() => setShowSuccessModal(false)}
         type={successType}
         count={deletedCount}
+      />
+
+      {/* Prayer Request Modal */}
+      <PrayerRequestModal
+        isOpen={showPrayerModal}
+        onClose={() => setShowPrayerModal(false)}
+        prayerRequest={selectedPrayerRequest}
+        userName={selectedUserName}
       />
     </div>
   );
