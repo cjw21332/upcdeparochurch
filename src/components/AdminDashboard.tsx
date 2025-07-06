@@ -733,22 +733,31 @@ const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Date Filter Status Display */}
+            {/* Date Filter Status Display - IMPROVED DESIGN */}
             {(dateFrom || dateTo) && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                <p className="text-blue-800 text-sm font-medium">
-                  📅 Date Filter Active: 
-                  {dateFrom && dateTo ? (
-                    ` Showing submissions from ${dateFrom} to ${dateTo}`
-                  ) : dateFrom ? (
-                    ` Showing submissions from ${dateFrom} onwards`
-                  ) : (
-                    ` Showing submissions up to ${dateTo}`
-                  )}
-                </p>
-                <p className="text-blue-600 text-xs mt-1">
-                  Found {totalSubmissions} submission{totalSubmissions !== 1 ? 's' : ''} matching your date criteria
-                </p>
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 shadow-sm">
+                <div className="flex items-start gap-3">
+                  <div className="flex-shrink-0 mt-0.5">
+                    <Calendar className="h-4 w-4 text-slate-600" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="text-sm font-medium text-slate-900 mb-1">
+                      Date Filter Applied
+                    </h4>
+                    <p className="text-sm text-slate-700 leading-relaxed">
+                      {dateFrom && dateTo ? (
+                        <>Displaying submissions from <span className="font-medium">{dateFrom}</span> through <span className="font-medium">{dateTo}</span></>
+                      ) : dateFrom ? (
+                        <>Displaying submissions from <span className="font-medium">{dateFrom}</span> onwards</>
+                      ) : (
+                        <>Displaying submissions up to <span className="font-medium">{dateTo}</span></>
+                      )}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {totalSubmissions} {totalSubmissions === 1 ? 'submission' : 'submissions'} found matching the selected date range
+                    </p>
+                  </div>
+                </div>
               </div>
             )}
           </div>
