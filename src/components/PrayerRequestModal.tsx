@@ -18,10 +18,10 @@ const PrayerRequestModal: React.FC<PrayerRequestModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      {/* Modal Container */}
-      <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[80vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+      {/* Modal Container - Fixed Size */}
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl h-[600px] flex flex-col">
+        {/* Header - Fixed Height */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-200 flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-purple-100 rounded-lg">
               <Heart className="h-5 w-5 text-purple-600" />
@@ -39,10 +39,10 @@ const PrayerRequestModal: React.FC<PrayerRequestModalProps> = ({
           </button>
         </div>
         
-        {/* Prayer Request Content with Custom Scrollbar */}
+        {/* Prayer Request Content - Scrollable Area */}
         <div className="flex-1 p-6 overflow-hidden">
-          <div className="h-full overflow-y-auto prayer-request-scrollbar pr-2">
-            <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+          <div className="h-full">
+            <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 h-full overflow-y-auto prayer-request-content">
               <p className="text-gray-800 leading-relaxed whitespace-pre-wrap break-words">
                 {prayerRequest}
               </p>
@@ -50,8 +50,8 @@ const PrayerRequestModal: React.FC<PrayerRequestModalProps> = ({
           </div>
         </div>
         
-        {/* Footer */}
-        <div className="border-t border-gray-200 p-6">
+        {/* Footer - Fixed Height */}
+        <div className="border-t border-gray-200 p-6 flex-shrink-0">
           <div className="flex justify-end">
             <button
               onClick={onClose}

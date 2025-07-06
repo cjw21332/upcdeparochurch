@@ -75,28 +75,40 @@
   background: #dc2626;
 }
 
-/* Custom scrollbar for prayer request modal */
-.prayer-request-scrollbar {
+/* Enhanced Prayer Request Modal Scrollbar */
+.prayer-request-content {
   scrollbar-width: thin;
   scrollbar-color: #9333ea #e9d5ff;
 }
 
-.prayer-request-scrollbar::-webkit-scrollbar {
+.prayer-request-content::-webkit-scrollbar {
   width: 8px;
 }
 
-.prayer-request-scrollbar::-webkit-scrollbar-track {
+.prayer-request-content::-webkit-scrollbar-track {
   background: #e9d5ff;
   border-radius: 4px;
 }
 
-.prayer-request-scrollbar::-webkit-scrollbar-thumb {
+.prayer-request-content::-webkit-scrollbar-thumb {
   background: #9333ea;
   border-radius: 4px;
 }
 
-.prayer-request-scrollbar::-webkit-scrollbar-thumb:hover {
+.prayer-request-content::-webkit-scrollbar-thumb:hover {
   background: #7c3aed;
+}
+
+/* Smooth scrolling behavior */
+.prayer-request-content {
+  scroll-behavior: smooth;
+}
+
+/* Ensure proper text wrapping in scrollable area */
+.prayer-request-content p {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 /* Smooth transitions for form elements */
@@ -423,5 +435,31 @@ button:active {
   .mobile-table-card:hover {
     background-color: #f9fafb;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  }
+}
+
+/* Mobile responsive prayer request modal */
+@media (max-width: 768px) {
+  .prayer-request-modal {
+    height: 80vh;
+    max-height: 500px;
+  }
+  
+  .prayer-request-content {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 480px) {
+  .prayer-request-modal {
+    height: 85vh;
+    max-height: 450px;
+    margin: 1rem;
+  }
+  
+  .prayer-request-content {
+    font-size: 13px;
+    padding: 12px;
   }
 }
