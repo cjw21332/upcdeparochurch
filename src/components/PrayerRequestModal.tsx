@@ -23,8 +23,8 @@ const PrayerRequestModal: React.FC<PrayerRequestModalProps> = ({
         {/* Header - Fixed Height */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200 flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-purple-100 rounded-lg">
-              <Heart className="h-5 w-5 text-purple-600" />
+            <div className="p-2 bg-green-100 rounded-lg">
+              <Heart className="h-5 w-5 text-green-600" />
             </div>
             <div>
               <h2 className="text-lg font-semibold text-gray-900">Prayer Request</h2>
@@ -42,7 +42,7 @@ const PrayerRequestModal: React.FC<PrayerRequestModalProps> = ({
         {/* Prayer Request Content - Scrollable Area */}
         <div className="flex-1 p-6 overflow-hidden">
           <div className="h-full">
-            <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 h-full overflow-y-auto prayer-request-content">
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4 h-full overflow-y-auto prayer-request-content">
               <p className="text-gray-800 leading-relaxed whitespace-pre-wrap break-words">
                 {prayerRequest}
               </p>
@@ -55,7 +55,7 @@ const PrayerRequestModal: React.FC<PrayerRequestModalProps> = ({
           <div className="flex justify-end">
             <button
               onClick={onClose}
-              className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors duration-200 font-medium"
+              className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200 font-medium"
             >
               Close
             </button>

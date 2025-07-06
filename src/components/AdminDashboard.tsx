@@ -491,8 +491,8 @@ const AdminDashboard: React.FC = () => {
           
           <div className="bg-white rounded-lg sm:rounded-xl p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-200">
             <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-3">
-              <div className="p-1 sm:p-1.5 lg:p-2 bg-purple-100 rounded-lg">
-                <Mail className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5 text-purple-600" />
+              <div className="p-1 sm:p-1.5 lg:p-2 bg-green-100 rounded-lg">
+                <Mail className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5 text-green-600" />
               </div>
               <div>
                 <p className="text-xs sm:text-sm text-gray-600">Prayer Requests</p>
@@ -767,7 +767,7 @@ const AdminDashboard: React.FC = () => {
                               {item.prayerRequest.length > 100 && (
                                 <button
                                   onClick={() => handlePrayerRequestClick(item.prayerRequest, item.name)}
-                                  className="text-purple-600 hover:text-purple-800 text-xs mt-1 flex items-center gap-1 font-medium"
+                                  className="text-green-600 hover:text-green-800 text-xs mt-1 flex items-center gap-1 font-medium"
                                 >
                                   <Eye className="w-3 h-3" />
                                   Read more
@@ -863,7 +863,7 @@ const AdminDashboard: React.FC = () => {
                           {item.prayerRequest.length > 100 && (
                             <button
                               onClick={() => handlePrayerRequestClick(item.prayerRequest, item.name)}
-                              className="text-purple-600 hover:text-purple-800 text-xs mt-1 flex items-center gap-1 font-medium"
+                              className="text-green-600 hover:text-green-800 text-xs mt-1 flex items-center gap-1 font-medium"
                             >
                               <Eye className="w-3 h-3" />
                               Read more

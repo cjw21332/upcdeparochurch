@@ -75,10 +75,10 @@
   background: #dc2626;
 }
 
-/* Enhanced Prayer Request Modal Scrollbar */
+/* Enhanced Prayer Request Modal Scrollbar - UPDATED TO GREEN */
 .prayer-request-content {
   scrollbar-width: thin;
-  scrollbar-color: #9333ea #e9d5ff;
+  scrollbar-color: #16a34a #dcfce7;
 }
 
 .prayer-request-content::-webkit-scrollbar {
@@ -86,17 +86,17 @@
 }
 
 .prayer-request-content::-webkit-scrollbar-track {
-  background: #e9d5ff;
+  background: #dcfce7;
   border-radius: 4px;
 }
 
 .prayer-request-content::-webkit-scrollbar-thumb {
-  background: #9333ea;
+  background: #16a34a;
   border-radius: 4px;
 }
 
 .prayer-request-content::-webkit-scrollbar-thumb:hover {
-  background: #7c3aed;
+  background: #15803d;
 }
 
 /* Smooth scrolling behavior */
