@@ -51,6 +51,7 @@ const AdminDashboard: React.FC = () => {
 
   // Data states
   const [submissions, setSubmissions] = useState<FormSubmission[]>([]);
+  const [filteredSubmissions, setFilteredSubmissions] = useState<FormSubmission[]>([]);
   const [stats, setStats] = useState<Stats>({
     totalSubmissions: 0,
     firstTimeGuests: 0,
@@ -77,21 +78,65 @@ const AdminDashboard: React.FC = () => {
   const [selectedPrayerRequest, setSelectedPrayerRequest] = useState('');
   const [selectedUserName, setSelectedUserName] = useState('');
 
+  // Helper function to convert date string to Date object for comparison
+  const parseDate = (dateString: string): Date | null => {
+    if (!dateString) return null;
+    
+    // Handle MM/DD/YYYY format
+    if (dateString.includes('/')) {
+      const [month, day, year] = dateString.split('/');
+      return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+    }
+    
+    // Handle ISO format or other formats
+    const date = new Date(dateString);
+    return isNaN(date.getTime()) ? null : date;
+  };
+
+  // Helper function to check if a date is within the specified range
+  const isDateInRange = (submissionDate: string, fromDate: string, toDate: string): boolean => {
+    const subDate = parseDate(submissionDate);
+    if (!subDate) return false;
+
+    const fromDateObj = fromDate ? parseDate(fromDate) : null;
+    const toDateObj = toDate ? parseDate(toDate) : null;
+
+    // If no date filters are set, show all
+    if (!fromDateObj && !toDateObj) return true;
+
+    // If only "from" date is set, show from that date onwards
+    if (fromDateObj && !toDateObj) {
+      return subDate >= fromDateObj;
+    }
+
+    // If only "to" date is set, show up to that date
+    if (!fromDateObj && toDateObj) {
+      return subDate <= toDateObj;
+    }
+
+    // If both dates are set, show within the range (inclusive)
+    if (fromDateObj && toDateObj) {
+      return subDate >= fromDateObj && subDate <= toDateObj;
+    }
+
+    return true;
+  };
+
   const fetchSubmissions = useCallback(async () => {
     setLoading(true);
     setError(null);
     
     try {
+      // Fetch ALL submissions first (without date filtering on backend)
       const params = {
-        page: currentPage,
-        limit: itemsPerPage,
+        page: 1,
+        limit: 1000, // Get all submissions
         search: searchTerm,
         attendeesStatus: attendeesStatusFilter !== 'All' ? attendeesStatusFilter : '',
-        dateFrom: dateFrom,
-        dateTo: dateTo,
+        // Remove date filtering from backend call
       };
 
-      console.log('📋 Fetching submissions with params:', params);
+      console.log('📋 Fetching all submissions for client-side filtering:', params);
       const response = await apiService.getSubmissions(params);
       
       if (response.status === 'success' && response.data) {
@@ -105,12 +150,22 @@ const AdminDashboard: React.FC = () => {
           dateOfSubmission: submission.dateOfSubmission || submission.date || ''
         }));
         
+        // Apply interest filters
         if (interestFilters.length > 0) {
           fetchedSubmissions = fetchedSubmissions.filter((submission: FormSubmission) =>
             interestFilters.some(filter => submission.infoRequested && submission.infoRequested.includes(filter))
           );
         }
 
+        // Apply date range filtering on client side
+        if (dateFrom || dateTo) {
+          fetchedSubmissions = fetchedSubmissions.filter((submission: FormSubmission) =>
+            isDateInRange(submission.dateOfSubmission, dateFrom, dateTo)
+          );
+          console.log(`📅 Date filtering applied: ${dateFrom} to ${dateTo}, ${fetchedSubmissions.length} submissions match`);
+        }
+
+        // Sort submissions
         fetchedSubmissions.sort((a: FormSubmission, b: FormSubmission) => {
           switch (sortBy) {
             case 'name-asc': {
@@ -133,25 +188,33 @@ const AdminDashboard: React.FC = () => {
           }
         });
 
+        // Store all submissions and filtered submissions
         setSubmissions(fetchedSubmissions);
         
-        if (response.pagination) {
-          setTotalPages(response.pagination.pages);
-          setTotalSubmissions(response.pagination.total);
-        }
+        // Apply pagination to filtered results
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        const paginatedSubmissions = fetchedSubmissions.slice(startIndex, endIndex);
+        
+        setFilteredSubmissions(paginatedSubmissions);
+        setTotalSubmissions(fetchedSubmissions.length);
+        setTotalPages(Math.ceil(fetchedSubmissions.length / itemsPerPage));
 
-        console.log(`✅ Fetched ${fetchedSubmissions.length} submissions successfully`);
+        console.log(`✅ Fetched and filtered ${fetchedSubmissions.length} submissions successfully`);
+        console.log(`📄 Showing page ${currentPage}: ${paginatedSubmissions.length} submissions`);
         setError(null);
       } else {
         const errorMessage = response.message || 'Failed to fetch submissions';
         setError(errorMessage);
         setSubmissions([]);
+        setFilteredSubmissions([]);
         console.error('❌ Failed to fetch submissions:', errorMessage);
       }
     } catch (err) {
       const errorMessage = 'Failed to connect to server. Please check your internet connection.';
       setError(errorMessage);
       setSubmissions([]);
+      setFilteredSubmissions([]);
       console.error('❌ Error fetching submissions:', err);
     } finally {
       setLoading(false);
@@ -192,12 +255,18 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     if (isAuthenticated) {
       const debounceTimer = setTimeout(() => {
+        setCurrentPage(1); // Reset to first page when filters change
         fetchSubmissions();
       }, 300);
 
       return () => clearTimeout(debounceTimer);
     }
-  }, [searchTerm, isAuthenticated, fetchSubmissions]);
+  }, [searchTerm, attendeesStatusFilter, dateFrom, dateTo, sortBy, interestFilters, isAuthenticated]);
+
+  // Reset to first page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, attendeesStatusFilter, dateFrom, dateTo, sortBy, interestFilters]);
 
   const handleRefresh = () => {
     console.log('🔄 Refreshing data...');
@@ -603,12 +672,12 @@ const AdminDashboard: React.FC = () => {
               {/* Export Button */}
               <button
                 onClick={exportToCSV}
-                disabled={submissions.length === 0}
+                disabled={filteredSubmissions.length === 0}
                 className="flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm"
               >
                 <Download size={14} />
-                <span className="hidden sm:inline">Export CSV ({submissions.length} records)</span>
-                <span className="sm:hidden">Export ({submissions.length})</span>
+                <span className="hidden sm:inline">Export CSV ({totalSubmissions} records)</span>
+                <span className="sm:hidden">Export ({totalSubmissions})</span>
               </button>
             </div>
 
@@ -646,7 +715,7 @@ const AdminDashboard: React.FC = () => {
                 
                 <button
                   onClick={() => setShowEditModal(true)}
-                  disabled={submissions.length === 0}
+                  disabled={filteredSubmissions.length === 0}
                   className="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-medium min-w-[60px] sm:min-w-[80px]"
                 >
                   <Edit size={14} />
@@ -655,7 +724,7 @@ const AdminDashboard: React.FC = () => {
                 
                 <button
                   onClick={() => setShowDeleteModal(true)}
-                  disabled={submissions.length === 0}
+                  disabled={filteredSubmissions.length === 0}
                   className="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 sm:py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-medium min-w-[60px] sm:min-w-[80px]"
                 >
                   <Trash2 size={14} />
@@ -663,6 +732,25 @@ const AdminDashboard: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {/* Date Filter Status Display */}
+            {(dateFrom || dateTo) && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                <p className="text-blue-800 text-sm font-medium">
+                  📅 Date Filter Active: 
+                  {dateFrom && dateTo ? (
+                    ` Showing submissions from ${dateFrom} to ${dateTo}`
+                  ) : dateFrom ? (
+                    ` Showing submissions from ${dateFrom} onwards`
+                  ) : (
+                    ` Showing submissions up to ${dateTo}`
+                  )}
+                </p>
+                <p className="text-blue-600 text-xs mt-1">
+                  Found {totalSubmissions} submission{totalSubmissions !== 1 ? 's' : ''} matching your date criteria
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -675,7 +763,7 @@ const AdminDashboard: React.FC = () => {
             </div>
           )}
 
-          {!loading && submissions.length === 0 && !error && (
+          {!loading && filteredSubmissions.length === 0 && !error && (
             <div className="flex items-center justify-center py-8 sm:py-12">
               <div className="text-center">
                 <Users className="w-8 h-8 sm:w-12 sm:h-12 text-gray-400 mx-auto mb-3 sm:mb-4" />
@@ -685,7 +773,7 @@ const AdminDashboard: React.FC = () => {
             </div>
           )}
 
-          {!loading && submissions.length > 0 && (
+          {!loading && filteredSubmissions.length > 0 && (
             <>
               {/* Desktop Table - Enhanced with Fixed Layout and Text Wrapping */}
               <div className="hidden lg:block overflow-x-auto">
@@ -704,7 +792,7 @@ const AdminDashboard: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {submissions.map((item, index) => (
+                    {filteredSubmissions.map((item, index) => (
                       <tr key={item.id} className={`hover:bg-gray-50 transition-colors duration-150 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}`}>
                         <td className="px-4 py-4">
                           <div className="text-sm font-medium text-gray-900 break-words leading-tight">
@@ -786,7 +874,7 @@ const AdminDashboard: React.FC = () => {
 
               {/* Mobile Cards - Enhanced with Better Text Wrapping */}
               <div className="lg:hidden divide-y divide-gray-200">
-                {submissions.map((item) => (
+                {filteredSubmissions.map((item) => (
                   <div key={item.id} className="p-3 sm:p-4 hover:bg-gray-50 transition-colors duration-150">
                     <div className="flex items-start justify-between mb-2 sm:mb-3">
                       <div className="flex-1">
