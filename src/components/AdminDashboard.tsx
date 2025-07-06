@@ -493,7 +493,7 @@ const AdminDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Filter Section - Improved Mobile */}
+        {/* Filter Section - Enhanced Date Range Labels */}
         <div className="bg-white rounded-lg sm:rounded-xl shadow-sm border border-gray-200 p-3 sm:p-4 lg:p-6 mb-4 sm:mb-6">
           <div className="flex items-center justify-between mb-3 sm:mb-4">
             <div className="flex items-center gap-2">
@@ -539,7 +539,7 @@ const AdminDashboard: React.FC = () => {
                 <option value="Regular Attender">Regular Attender</option>
               </select>
 
-              {/* Date From - Updated Label */}
+              {/* Date From - Enhanced with Clear Label */}
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-3 h-3 sm:w-4 sm:h-4" />
                 <input
@@ -557,7 +557,7 @@ const AdminDashboard: React.FC = () => {
                 </label>
               </div>
 
-              {/* Date To - Updated Label */}
+              {/* Date To - Enhanced with Clear Label */}
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-3 h-3 sm:w-4 sm:h-4" />
                 <input
@@ -676,7 +676,7 @@ const AdminDashboard: React.FC = () => {
 
           {!loading && submissions.length > 0 && (
             <>
-              {/* Desktop Table - Enhanced with Text Wrapping */}
+              {/* Desktop Table - Enhanced with Fixed Layout and Text Wrapping */}
               <div className="hidden lg:block overflow-x-auto">
                 <table className="w-full table-fixed">
                   <thead className="bg-gray-50 border-b border-gray-200">
@@ -782,7 +782,7 @@ const AdminDashboard: React.FC = () => {
                 </table>
               </div>
 
-              {/* Mobile Cards - Improved */}
+              {/* Mobile Cards - Enhanced with Better Text Wrapping */}
               <div className="lg:hidden divide-y divide-gray-200">
                 {submissions.map((item) => (
                   <div key={item.id} className="p-3 sm:p-4 hover:bg-gray-50 transition-colors duration-150">
