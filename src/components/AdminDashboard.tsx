@@ -746,7 +746,7 @@ const AdminDashboard: React.FC = () => {
                     </h4>
                     <p className="text-sm text-slate-700 leading-relaxed">
                       {dateFrom && dateTo ? (
-                        <>Displaying submissions from <span className="font-medium">{dateFrom}</span> through <span className="font-medium">{dateTo}</span></>
+                        <>Displaying submissions from <span className="font-medium">{dateFrom}</span> to <span className="font-medium">{dateTo}</span></>
                       ) : dateFrom ? (
                         <>Displaying submissions from <span className="font-medium">{dateFrom}</span> onwards</>
                       ) : (
