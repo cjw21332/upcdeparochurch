@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { X, Loader2, Search } from 'lucide-react';
 import { FormData, ValidationErrors } from '../types';
-import { validateForm, formatPhoneNumber, formatDate } from '../utils/validation';
+import { validateForm, formatPhoneNumber, formatDate, getValidationErrorMessages } from '../utils/validation';
 import { apiService } from '../services/api';
+import ValidationErrorModal from './ValidationErrorModal';
 
 interface FormSubmission {
   id: string;
@@ -65,6 +66,8 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
 
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showValidationModal, setShowValidationModal] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   // Filter submissions based on search term
   const filteredSubmissions = submissions.filter(submission =>
@@ -151,6 +154,9 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
     const validationErrors = validateForm(formData);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
+      const errorMessages = getValidationErrorMessages(validationErrors);
+      setValidationErrors(errorMessages);
+      setShowValidationModal(true);
       setIsSubmitting(false);
       return;
     }
@@ -465,7 +471,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                   
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Date of Baptism <span className="text-xs sm:text-xs text-gray-500">(If Baptized)</span>
+                      Date of Baptism <span className="text-xs sm:text-xs text-gray-500">(if baptized)</span>
                     </label>
                     <input
                       type="text"
@@ -594,12 +600,20 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
                 className="px-4 sm:px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 flex items-center justify-center gap-2 text-sm sm:text-base"
               >
                 {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                {isSubmitting ? 'Updating...' : 'Edit Information'}
+                {isSubmitting ? 'Updating...' : 'Update Information'}
               </button>
             )}
           </div>
         </div>
       </div>
+
+      {/* Validation Error Modal */}
+      <ValidationErrorModal
+        isOpen={showValidationModal}
+        onClose={() => setShowValidationModal(false)}
+        errors={validationErrors}
+        formType="edit"
+      />
     </div>
   );
 };

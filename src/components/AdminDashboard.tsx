@@ -539,7 +539,7 @@ const AdminDashboard: React.FC = () => {
                 <option value="Regular Attender">Regular Attender</option>
               </select>
 
-              {/* Date From */}
+              {/* Date From - Updated Label */}
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-3 h-3 sm:w-4 sm:h-4" />
                 <input
@@ -550,11 +550,14 @@ const AdminDashboard: React.FC = () => {
                     setCurrentPage(1);
                   }}
                   className="w-full pl-8 sm:pl-10 pr-2 sm:pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-xs sm:text-sm"
-                  placeholder="From Date"
+                  title="From this Date (Date of Submission)"
                 />
+                <label className="absolute -top-2 left-2 bg-white px-1 text-xs text-gray-500">
+                  From this Date
+                </label>
               </div>
 
-              {/* Date To */}
+              {/* Date To - Updated Label */}
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-3 h-3 sm:w-4 sm:h-4" />
                 <input
@@ -565,8 +568,11 @@ const AdminDashboard: React.FC = () => {
                     setCurrentPage(1);
                   }}
                   className="w-full pl-8 sm:pl-10 pr-2 sm:pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-xs sm:text-sm"
-                  placeholder="To Date"
+                  title="Up to this Date (Date of Submission)"
                 />
+                <label className="absolute -top-2 left-2 bg-white px-1 text-xs text-gray-500">
+                  Up to this Date
+                </label>
               </div>
             </div>
 
@@ -670,41 +676,43 @@ const AdminDashboard: React.FC = () => {
 
           {!loading && submissions.length > 0 && (
             <>
-              {/* Desktop Table */}
+              {/* Desktop Table - Enhanced with Text Wrapping */}
               <div className="hidden lg:block overflow-x-auto">
-                <table className="w-full">
+                <table className="w-full table-fixed">
                   <thead className="bg-gray-50 border-b border-gray-200">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendees Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Birthdate</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date of Baptism</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date of Submission</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Info Requested</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Address</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prayer Request</th>
+                      <th className="w-40 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                      <th className="w-36 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                      <th className="w-32 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendees Status</th>
+                      <th className="w-24 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Birthdate</th>
+                      <th className="w-28 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date of Baptism</th>
+                      <th className="w-28 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date of Submission</th>
+                      <th className="w-40 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Info Requested</th>
+                      <th className="w-56 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Address</th>
+                      <th className="w-64 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prayer Request</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {submissions.map((item, index) => (
                       <tr key={item.id} className={`hover:bg-gray-50 transition-colors duration-150 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}`}>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm font-medium text-gray-900">{item.name}</div>
+                        <td className="px-4 py-4">
+                          <div className="text-sm font-medium text-gray-900 break-words leading-tight">
+                            {item.name}
+                          </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-4 py-4">
                           <div className="text-sm text-gray-900">
                             <div className="flex items-center gap-1 mb-1">
-                              <Phone className="w-3 h-3 text-gray-400" />
-                              <span>{item.phone}</span>
+                              <Phone className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                              <span className="break-all">{item.phone}</span>
                             </div>
                             <div className="flex items-center gap-1">
-                              <Mail className="w-3 h-3 text-gray-400" />
-                              <span className="text-xs">{item.email}</span>
+                              <Mail className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                              <span className="text-xs break-all">{item.email}</span>
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-4 py-4">
                           <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
                             item.attendeesStatus === '1st Time Guest' 
                               ? 'bg-blue-100 text-blue-800' 
@@ -713,16 +721,16 @@ const AdminDashboard: React.FC = () => {
                             {item.attendeesStatus}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-4 py-4 text-sm text-gray-900">
                           {item.birthdate || '-'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-4 py-4 text-sm text-gray-900">
                           {item.dateOfBaptism || '-'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-4 py-4 text-sm text-gray-900">
                           {formatDate(item.dateOfSubmission)}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-4">
                           <div className="flex flex-wrap gap-1">
                             {(item.infoRequested || []).map(interest => (
                               <span
@@ -734,18 +742,18 @@ const AdminDashboard: React.FC = () => {
                             ))}
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-900 max-w-xs">
-                          <div className="truncate" title={item.address}>
+                        <td className="px-4 py-4">
+                          <div className="text-sm text-gray-900 break-words leading-tight">
                             {item.address}
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-900 max-w-xs">
+                        <td className="px-4 py-4">
                           {item.prayerRequest ? (
                             <div>
-                              <div className={`${expandedPrayer === item.id ? '' : 'truncate'}`}>
+                              <div className={`text-sm text-gray-900 break-words leading-tight ${expandedPrayer === item.id ? '' : 'line-clamp-3'}`}>
                                 {item.prayerRequest}
                               </div>
-                              {item.prayerRequest.length > 50 && (
+                              {item.prayerRequest.length > 100 && (
                                 <button
                                   onClick={() => setExpandedPrayer(expandedPrayer === item.id ? null : item.id)}
                                   className="text-teal-600 hover:text-teal-800 text-xs mt-1 flex items-center gap-1"
@@ -765,7 +773,7 @@ const AdminDashboard: React.FC = () => {
                               )}
                             </div>
                           ) : (
-                            <span className="text-gray-400 italic">No prayer request</span>
+                            <span className="text-gray-400 italic text-sm">No prayer request</span>
                           )}
                         </td>
                       </tr>
@@ -780,7 +788,7 @@ const AdminDashboard: React.FC = () => {
                   <div key={item.id} className="p-3 sm:p-4 hover:bg-gray-50 transition-colors duration-150">
                     <div className="flex items-start justify-between mb-2 sm:mb-3">
                       <div className="flex-1">
-                        <h3 className="font-medium text-gray-900 text-sm">{item.name}</h3>
+                        <h3 className="font-medium text-gray-900 text-sm break-words">{item.name}</h3>
                         <div className="flex items-center gap-1 mt-1">
                           <Phone className="w-3 h-3 text-gray-400" />
                           <span className="text-xs text-gray-600">{item.phone}</span>
@@ -823,7 +831,7 @@ const AdminDashboard: React.FC = () => {
                       </div>
                       <div>
                         <span className="text-gray-500">Address:</span>
-                        <p className="text-gray-900 truncate" title={item.address}>{item.address}</p>
+                        <p className="text-gray-900 break-words leading-tight">{item.address}</p>
                       </div>
                     </div>
 
@@ -847,7 +855,7 @@ const AdminDashboard: React.FC = () => {
                       <div className="mt-2 sm:mt-3">
                         <span className="text-xs text-gray-500">Prayer Request:</span>
                         <div className="mt-1">
-                          <div className={`text-xs text-gray-900 ${expandedPrayer === item.id ? '' : 'line-clamp-2'}`}>
+                          <div className={`text-xs text-gray-900 break-words leading-tight ${expandedPrayer === item.id ? '' : 'line-clamp-2'}`}>
                             {item.prayerRequest}
                           </div>
                           {item.prayerRequest.length > 100 && (

@@ -1,6 +1,7 @@
 import React, { useState, forwardRef, useImperativeHandle } from 'react';
 import { FormData, ValidationErrors } from '../types';
-import { validateForm, formatPhoneNumber, formatDate } from '../utils/validation';
+import { validateForm, formatPhoneNumber, formatDate, getValidationErrorMessages } from '../utils/validation';
+import ValidationErrorModal from './ValidationErrorModal';
 
 interface ContactFormProps {
   onSubmit: (formData: FormData) => void;
@@ -34,6 +35,8 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
 
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showValidationModal, setShowValidationModal] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   const handleInputChange = (field: keyof FormData, value: string | boolean) => {
     if (field === 'contactNumber' && typeof value === 'string') {
@@ -83,6 +86,9 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
     const validationErrors = validateForm(formData);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
+      const errorMessages = getValidationErrorMessages(validationErrors);
+      setValidationErrors(errorMessages);
+      setShowValidationModal(true);
       setIsSubmitting(false);
       return;
     }
@@ -310,7 +316,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Date of Baptism <span className="text-xs sm:text-xs text-gray-500">(If Baptized)</span>
+                Date of Baptism <span className="text-xs sm:text-xs text-gray-500">(if baptized)</span>
               </label>
               <input
                 type="text"
@@ -431,6 +437,14 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
           </div>
         </form>
       </div>
+
+      {/* Validation Error Modal */}
+      <ValidationErrorModal
+        isOpen={showValidationModal}
+        onClose={() => setShowValidationModal(false)}
+        errors={validationErrors}
+        formType="contact"
+      />
     </div>
   );
 });

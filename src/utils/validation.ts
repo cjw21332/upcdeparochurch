@@ -48,7 +48,7 @@ export const validateForm = (formData: FormData): ValidationErrors => {
   } else {
     const phoneRegex = /^09\d{9}$/;
     if (!phoneRegex.test(formData.contactNumber.replace(/\s/g, ''))) {
-      errors.contactNumber = 'Please enter a valid Philippine mobile number (09XXXXXXXXX)';
+      errors.contactNumber = 'Please enter a valid Philippine mobile number (format: 09XXXXXXXXX)';
     }
   }
 
@@ -58,24 +58,29 @@ export const validateForm = (formData: FormData): ValidationErrors => {
   } else {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.email)) {
-      errors.email = 'Please enter a valid email address';
+      errors.email = 'Please enter a valid email address (format: example@domain.com)';
     }
   }
 
   // Date of Submission validation
   if (!formData.dateOfSubmission) {
     errors.dateOfSubmission = 'Date of submission is required';
+  } else {
+    const dateRegex = /^(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/\d{4}$/;
+    if (!dateRegex.test(formData.dateOfSubmission)) {
+      errors.dateOfSubmission = 'Please enter date in MM/DD/YYYY format';
+    }
   }
 
   // Attendees status validation
   if (!formData.attendeesStatus) {
-    errors.attendeesStatus = 'Please select your attendees status';
+    errors.attendeesStatus = 'Please select your attendees status (options: 1st Time Guest or Regular Attender)';
   }
 
   // At least one interest must be selected
   const hasInterest = Object.values(formData.interests).some(Boolean);
   if (!hasInterest) {
-    errors.interests = 'Please select at least one area of interest';
+    errors.interests = 'Please select at least one area of interest (options: Becoming a Christian, Becoming a Volunteer, Small Group, or Baptism & Counseling)';
   }
 
   // Prayer request character limit
@@ -84,6 +89,58 @@ export const validateForm = (formData: FormData): ValidationErrors => {
   }
 
   return errors;
+};
+
+export const getValidationErrorMessages = (errors: ValidationErrors): string[] => {
+  const messages: string[] = [];
+  
+  Object.entries(errors).forEach(([field, message]) => {
+    switch (field) {
+      case 'surname':
+        messages.push('Surname: Please enter your last name');
+        break;
+      case 'firstName':
+        messages.push('First Name: Please enter your first name');
+        break;
+      case 'middleName':
+        messages.push('Middle Name: Please enter your middle name or "N/A" if you don\'t have one');
+        break;
+      case 'suffix':
+        messages.push('Suffix: Please enter your suffix or "N/A" if you don\'t have one');
+        break;
+      case 'address':
+        messages.push(`Address: ${message}`);
+        break;
+      case 'birthdate':
+        messages.push('Birthdate: Please enter your birthdate in MM/DD/YYYY format');
+        break;
+      case 'dateOfBaptism':
+        messages.push('Date of Baptism: Please enter date in MM/DD/YYYY format');
+        break;
+      case 'contactNumber':
+        messages.push('Phone Number: Please enter a valid Philippine mobile number (format: 09XXXXXXXXX)');
+        break;
+      case 'email':
+        messages.push('Email Address: Please enter a valid email address (format: example@domain.com)');
+        break;
+      case 'dateOfSubmission':
+        messages.push('Date of Submission: Please enter the submission date in MM/DD/YYYY format');
+        break;
+      case 'attendeesStatus':
+        messages.push('Attendees Status: Please select either "1st Time Guest" or "Regular Attender"');
+        break;
+      case 'interests':
+        messages.push('Information Requested: Please select at least one option (Becoming a Christian, Becoming a Volunteer, Small Group, or Baptism & Counseling)');
+        break;
+      case 'prayerRequest':
+        messages.push(`Prayer Request: ${message}`);
+        break;
+      default:
+        messages.push(message);
+    }
+  });
+  
+  return messages;
 };
 
 export const formatPhoneNumber = (value: string): string => {
