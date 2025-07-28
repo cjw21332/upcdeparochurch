@@ -251,7 +251,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
             {/* Phone */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Phone <span className="text-xs text-gray-500">(Optional)</span>
+                Phone <span className="text-xs text-gray-500"></span>
               </label>
               <input
                 type="tel"
@@ -269,7 +269,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
             {/* Email */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email <span className="text-xs text-gray-500">(Optional)</span>
+                Email <span className="text-xs text-gray-500"></span>
               </label>
               <input
                 type="email"
@@ -286,7 +286,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
             {/* Address */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Address <span className="text-xs text-gray-500">(Optional)</span>
+                Address <span className="text-xs text-gray-500"></span>
               </label>
               <textarea
                 placeholder="Enter complete address"
@@ -308,7 +308,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Birthdate <span className="text-xs text-gray-500">(Optional)</span>
+                  Birthdate <span className="text-xs text-gray-500"></span>
                 </label>
                 <input
                   type="text"
@@ -344,7 +344,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
             {/* Attendees Status - Single Column Layout for All Devices */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-3">
-                Attendees Status <span className="text-xs text-gray-500">(Optional)</span>
+                Attendees Status <span className="text-xs text-gray-500"></span>
               </label>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {[
@@ -379,7 +379,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
             {/* Interests - Single Column Layout for All Devices */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-3">
-                I'd like more information about <span className="text-xs text-gray-500">(Optional)</span>
+                I'd like more information about <span className="text-xs text-gray-500"></span>
               </label>
               <div className="grid grid-cols-1 gap-3">
                 {[
