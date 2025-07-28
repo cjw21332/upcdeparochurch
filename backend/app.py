@@ -206,8 +206,7 @@ def submit_form():
         logger.info(f"Received form submission: {form_data.get('email', 'unknown')}")
         
         # Validate required fields - Updated with new field names
-        required_fields = ['surname', 'firstName', 'middleName', 'suffix', 'address', 
-                          'birthdate', 'contactNumber', 'email', 'dateOfSubmission', 'attendeesStatus']
+        required_fields = ['surname', 'firstName', 'dateOfSubmission']
         
         for field in required_fields:
             if field not in form_data or not form_data[field]:
@@ -237,16 +236,16 @@ def submit_form():
         
         # Prepare document for MongoDB with precise timestamp - Updated with new fields
         document = {
-            'name': f"{form_data['surname']}, {form_data['firstName']} {form_data['middleName']}",
+            'name': f"{form_data['surname']}, {form_data['firstName']}" + (f" {form_data['middleName']}" if form_data.get('middleName') else ""),
             'surname': form_data['surname'],
             'firstName': form_data['firstName'],
-            'middleName': form_data['middleName'],
-            'suffix': form_data['suffix'],
-            'phone': form_data['contactNumber'],
-            'email': form_data['email'],
-            'address': form_data['address'],
-            'attendeesStatus': attendees_status_map.get(form_data['attendeesStatus'], form_data['attendeesStatus']),
-            'birthdate': form_data['birthdate'],
+            'middleName': form_data.get('middleName', ''),
+            'suffix': form_data.get('suffix', ''),
+            'phone': form_data.get('contactNumber', ''),
+            'email': form_data.get('email', ''),
+            'address': form_data.get('address', ''),
+            'attendeesStatus': attendees_status_map.get(form_data.get('attendeesStatus', ''), form_data.get('attendeesStatus', '')),
+            'birthdate': form_data.get('birthdate', ''),
             'dateOfBaptism': form_data.get('dateOfBaptism', ''),  # Optional field
             'dateOfSubmission': form_data['dateOfSubmission'],
             'infoRequested': selected_interests,
@@ -442,8 +441,7 @@ def update_submission(submission_id):
         logger.info(f"Updating submission {submission_id}: {form_data.get('email', 'unknown')}")
         
         # Validate required fields
-        required_fields = ['surname', 'firstName', 'middleName', 'suffix', 'address', 
-                          'birthdate', 'contactNumber', 'email', 'dateOfSubmission', 'attendeesStatus']
+        required_fields = ['surname', 'firstName', 'dateOfSubmission']
         
         for field in required_fields:
             if field not in form_data or not form_data[field]:
@@ -473,16 +471,16 @@ def update_submission(submission_id):
         
         # Prepare update document
         update_document = {
-            'name': f"{form_data['surname']}, {form_data['firstName']} {form_data['middleName']}",
+            'name': f"{form_data['surname']}, {form_data['firstName']}" + (f" {form_data['middleName']}" if form_data.get('middleName') else ""),
             'surname': form_data['surname'],
             'firstName': form_data['firstName'],
-            'middleName': form_data['middleName'],
-            'suffix': form_data['suffix'],
-            'phone': form_data['contactNumber'],
-            'email': form_data['email'],
-            'address': form_data['address'],
-            'attendeesStatus': attendees_status_map.get(form_data['attendeesStatus'], form_data['attendeesStatus']),
-            'birthdate': form_data['birthdate'],
+            'middleName': form_data.get('middleName', ''),
+            'suffix': form_data.get('suffix', ''),
+            'phone': form_data.get('contactNumber', ''),
+            'email': form_data.get('email', ''),
+            'address': form_data.get('address', ''),
+            'attendeesStatus': attendees_status_map.get(form_data.get('attendeesStatus', ''), form_data.get('attendeesStatus', '')),
+            'birthdate': form_data.get('birthdate', ''),
             'dateOfBaptism': form_data.get('dateOfBaptism', ''),
             'dateOfSubmission': form_data['dateOfSubmission'],
             'infoRequested': selected_interests,

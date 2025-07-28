@@ -10,24 +10,14 @@ export const validateForm = (formData: FormData): ValidationErrors => {
   if (!formData.firstName.trim()) {
     errors.firstName = 'First name is required';
   }
-  if (!formData.middleName.trim()) {
-    errors.middleName = 'Middle name is required (enter N/A if none)';
-  }
-  if (!formData.suffix.trim()) {
-    errors.suffix = 'Suffix is required (enter N/A if none)';
-  }
-
-  // Address validation
-  if (!formData.address.trim()) {
-    errors.address = 'Address is required';
-  } else if (formData.address.length > 1000) {
+  // Middle name and suffix are now optional
+  // Address validation - OPTIONAL
+  if (formData.address.length > 1000) {
     errors.address = 'Address must not exceed 1000 characters';
   }
 
-  // Birthdate validation
-  if (!formData.birthdate) {
-    errors.birthdate = 'Birthdate is required';
-  } else {
+  // Birthdate validation - OPTIONAL (but if provided, must be valid format)
+  if (formData.birthdate && formData.birthdate.trim()) {
     const dateRegex = /^(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/\d{4}$/;
     if (!dateRegex.test(formData.birthdate)) {
       errors.birthdate = 'Please enter date in MM/DD/YYYY format';
@@ -42,27 +32,23 @@ export const validateForm = (formData: FormData): ValidationErrors => {
     }
   }
 
-  // Contact number validation (Philippine format)
-  if (!formData.contactNumber.trim()) {
-    errors.contactNumber = 'Contact number is required';
-  } else {
+  // Contact number validation - OPTIONAL (but if provided, must be valid format)
+  if (formData.contactNumber && formData.contactNumber.trim()) {
     const phoneRegex = /^09\d{9}$/;
     if (!phoneRegex.test(formData.contactNumber.replace(/\s/g, ''))) {
       errors.contactNumber = 'Please enter a valid Philippine mobile number (format: 09XXXXXXXXX)';
     }
   }
 
-  // Email validation
-  if (!formData.email.trim()) {
-    errors.email = 'Email is required';
-  } else {
+  // Email validation - OPTIONAL (but if provided, must be valid format)
+  if (formData.email && formData.email.trim()) {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.email)) {
       errors.email = 'Please enter a valid email address (format: example@domain.com)';
     }
   }
 
-  // Date of Submission validation
+  // Date of Submission validation - REQUIRED
   if (!formData.dateOfSubmission) {
     errors.dateOfSubmission = 'Date of submission is required';
   } else {
@@ -72,16 +58,8 @@ export const validateForm = (formData: FormData): ValidationErrors => {
     }
   }
 
-  // Attendees status validation
-  if (!formData.attendeesStatus) {
-    errors.attendeesStatus = 'Please select your attendees status (options: 1st Time Guest or Regular Attender)';
-  }
-
-  // At least one interest must be selected
-  const hasInterest = Object.values(formData.interests).some(Boolean);
-  if (!hasInterest) {
-    errors.interests = 'Please select at least one area of interest (options: Becoming a Christian, Becoming a Volunteer, Small Group, or Baptism & Counseling)';
-  }
+  // Attendees status validation - OPTIONAL
+  // Interests validation - OPTIONAL
 
   // Prayer request character limit
   if (formData.prayerRequest.length > 2500) {
@@ -102,35 +80,23 @@ export const getValidationErrorMessages = (errors: ValidationErrors): string[] =
       case 'firstName':
         messages.push('First Name: Please enter your first name');
         break;
-      case 'middleName':
-        messages.push('Middle Name: Please enter your middle name or "N/A" if you don\'t have one');
-        break;
-      case 'suffix':
-        messages.push('Suffix: Please enter your suffix or "N/A" if you don\'t have one');
-        break;
       case 'address':
         messages.push(`Address: ${message}`);
         break;
       case 'birthdate':
-        messages.push('Birthdate: Please enter your birthdate in MM/DD/YYYY format');
+        messages.push('Birthdate: Please enter your birthdate in MM/DD/YYYY format (if provided)');
         break;
       case 'dateOfBaptism':
         messages.push('Date of Baptism: Please enter date in MM/DD/YYYY format');
         break;
       case 'contactNumber':
-        messages.push('Phone Number: Please enter a valid Philippine mobile number (format: 09XXXXXXXXX)');
+        messages.push('Phone Number: Please enter a valid Philippine mobile number (format: 09XXXXXXXXX) if provided');
         break;
       case 'email':
-        messages.push('Email Address: Please enter a valid email address (format: example@domain.com)');
+        messages.push('Email Address: Please enter a valid email address (format: example@domain.com) if provided');
         break;
       case 'dateOfSubmission':
         messages.push('Date of Submission: Please enter the submission date in MM/DD/YYYY format');
-        break;
-      case 'attendeesStatus':
-        messages.push('Attendees Status: Please select either "1st Time Guest" or "Regular Attender"');
-        break;
-      case 'interests':
-        messages.push('Information Requested: Please select at least one option (Becoming a Christian, Becoming a Volunteer, Small Group, or Baptism & Counseling)');
         break;
       case 'prayerRequest':
         messages.push(`Prayer Request: ${message}`);
