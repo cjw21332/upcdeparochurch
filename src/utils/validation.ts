@@ -26,9 +26,17 @@ export const validateForm = (formData: FormData): ValidationErrors => {
 
   // Date of Baptism validation (optional field, but if provided should be valid format)
   if (formData.dateOfBaptism && formData.dateOfBaptism.trim()) {
-    const dateRegex = /^(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/\d{4}$/;
-    if (!dateRegex.test(formData.dateOfBaptism)) {
-      errors.dateOfBaptism = 'Please enter date in MM/DD/YYYY format';
+    const baptismValue = formData.dateOfBaptism.trim();
+    
+    // Check for different formats: YYYY, MM/YYYY, or MM/DD/YYYY
+    const yearOnlyRegex = /^\d{4}$/;
+    const monthYearRegex = /^(0[1-9]|1[0-2])\/\d{4}$/;
+    const fullDateRegex = /^(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/\d{4}$/;
+    
+    if (!yearOnlyRegex.test(baptismValue) && 
+        !monthYearRegex.test(baptismValue) && 
+        !fullDateRegex.test(baptismValue)) {
+      errors.dateOfBaptism = 'Please enter date in YYYY, MM/YYYY, or MM/DD/YYYY format';
     }
   }
 
