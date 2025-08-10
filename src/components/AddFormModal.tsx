@@ -33,6 +33,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
       member: false,
       baptism: false,
     },
+    department: '',
     prayerRequest: '',
   });
 
@@ -106,6 +107,11 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
           ...prev.interests,
           [field]: value,
         },
+      }));
+    } else if (field === 'department' && typeof value === 'string') {
+      setFormData(prev => ({
+        ...prev,
+        department: value,
       }));
     } else {
       setFormData(prev => ({
@@ -204,6 +210,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
         member: false,
         baptism: false,
       },
+      department: '',
       prayerRequest: '',
     });
     setErrors({});
@@ -482,41 +489,80 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
               {errors.attendeesStatus && <p className="text-red-500 text-xs mt-1">{errors.attendeesStatus}</p>}
             </div>
 
-            {/* Interests - Single Column Layout for All Devices */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-3">
-                I'd like more information about <span className="text-xs text-gray-500"></span>
-              </label>
-              <div className="grid grid-cols-1 gap-3">
-                {[
-                  { key: 'christian', label: 'Becoming a Christian' },
-                  { key: 'volunteer', label: 'Becoming a Volunteer' },
-                  { key: 'member', label: 'Small Group' },
-                  { key: 'baptism', label: 'Baptism & Counseling' },
-                ].map((option) => (
-                  <label key={option.key} className="flex items-center cursor-pointer text-sm">
-                    <input
-                      type="checkbox"
-                      checked={formData.interests[option.key as keyof typeof formData.interests]}
-                      onChange={(e) => handleInputChange(option.key, e.target.checked)}
-                      className="sr-only"
-                    />
-                    <div className={`w-4 h-4 border-2 mr-3 flex items-center justify-center transition-colors ${
-                      formData.interests[option.key as keyof typeof formData.interests]
-                        ? 'border-teal-500 bg-teal-500'
-                        : 'border-gray-300'
-                    }`}>
-                      {formData.interests[option.key as keyof typeof formData.interests] && (
-                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                        </svg>
-                      )}
-                    </div>
-                    <span className="text-gray-700">{option.label}</span>
-                  </label>
-                ))}
+            {/* Interests and Department - Side by Side Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Interests Section */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  I'd like more information about <span className="text-xs text-gray-500"></span>
+                </label>
+                <div className="grid grid-cols-1 gap-3">
+                  {[
+                    { key: 'christian', label: 'Becoming a Christian' },
+                    { key: 'volunteer', label: 'Becoming a Volunteer' },
+                    { key: 'member', label: 'Small Group' },
+                    { key: 'baptism', label: 'Baptism & Counseling' },
+                  ].map((option) => (
+                    <label key={option.key} className="flex items-center cursor-pointer text-sm">
+                      <input
+                        type="checkbox"
+                        checked={formData.interests[option.key as keyof typeof formData.interests]}
+                        onChange={(e) => handleInputChange(option.key, e.target.checked)}
+                        className="sr-only"
+                      />
+                      <div className={`w-4 h-4 border-2 mr-3 flex items-center justify-center transition-colors ${
+                        formData.interests[option.key as keyof typeof formData.interests]
+                          ? 'border-teal-500 bg-teal-500'
+                          : 'border-gray-300'
+                      }`}>
+                        {formData.interests[option.key as keyof typeof formData.interests] && (
+                          <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                          </svg>
+                        )}
+                      </div>
+                      <span className="text-gray-700">{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+                {errors.interests && <p className="text-red-500 text-xs mt-1">{errors.interests}</p>}
               </div>
-              {errors.interests && <p className="text-red-500 text-xs mt-1">{errors.interests}</p>}
+
+              {/* Department Section */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  Department <span className="text-xs text-gray-500"></span>
+                </label>
+                <div className="grid grid-cols-1 gap-3">
+                  {[
+                    { value: 'amd', label: 'Apostolic Men\'s Department (AMD)' },
+                    { value: 'lmd', label: 'Ladies Ministries Department (LMD)' },
+                    { value: 'ymd', label: 'Youth Ministries Department (YMD)' },
+                  ].map((option) => (
+                    <label key={option.value} className="flex items-center cursor-pointer text-sm">
+                      <input
+                        type="radio"
+                        name="department"
+                        value={option.value}
+                        checked={formData.department === option.value}
+                        onChange={(e) => handleInputChange('department', e.target.value)}
+                        className="sr-only"
+                      />
+                      <div className={`w-4 h-4 rounded-full border-2 mr-3 flex items-center justify-center transition-colors ${
+                        formData.department === option.value
+                          ? 'border-teal-500 bg-teal-500'
+                          : 'border-gray-300'
+                      }`}>
+                        {formData.department === option.value && (
+                          <div className="w-2 h-2 rounded-full bg-white"></div>
+                        )}
+                      </div>
+                      <span className="text-gray-700">{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+                {errors.department && <p className="text-red-500 text-xs mt-1">{errors.department}</p>}
+              </div>
             </div>
 
             {/* Prayer Request */}

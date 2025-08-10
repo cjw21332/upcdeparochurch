@@ -37,6 +37,7 @@ export interface SubmissionData {
     member: boolean;
     baptism: boolean;
   };
+  department: string;
   prayerRequest: string;
 }
 

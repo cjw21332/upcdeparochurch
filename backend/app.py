@@ -463,6 +463,15 @@ def update_submission(submission_id):
         if interests_data.get('baptism', False):
             selected_interests.append('Baptism & Counseling')
         
+        # Process department data
+        department_value = form_data.get('department', '')
+        department_map = {
+            'amd': 'Apostolic Men\'s Department (AMD)',
+            'lmd': 'Ladies Ministries Department (LMD)',
+            'ymd': 'Youth Ministries Department (YMD)'
+        }
+        department_display = department_map.get(department_value, '') if department_value else ''
+        
         # Convert attendees status to readable format
         attendees_status_map = {
             'first-time': '1st Time Guest',
@@ -484,6 +493,7 @@ def update_submission(submission_id):
             'dateOfBaptism': form_data.get('dateOfBaptism', ''),
             'dateOfSubmission': form_data['dateOfSubmission'],
             'infoRequested': selected_interests,
+            'department': department_display,
             'prayerRequest': form_data.get('prayerRequest', ''),
             'updatedAt': datetime.now(timezone.utc)
         }

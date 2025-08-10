@@ -16,6 +16,7 @@ export interface FormData {
     member: boolean;
     baptism: boolean;
   };
+  department: 'amd' | 'lmd' | 'ymd' | '';
   prayerRequest: string;
 }
 
