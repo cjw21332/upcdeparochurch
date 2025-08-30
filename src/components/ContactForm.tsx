@@ -523,7 +523,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
             {/* Department Section */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-3">
-                Department <span className="text-xs text-gray-500">(optional)</span>
+                Department <span className="text-xs text-gray-500"></span>
               </label>
               <select
                 value={formData.department}
@@ -532,7 +532,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
                   errors.department ? 'border-red-500' : 'border-gray-300'
                 }`}
               >
-                <option value="">Select Department (Optional)</option>
+                <option value="">Select Department</option>
                 <option value="AMD">Apostolic Men's Department (AMD)</option>
                 <option value="LMD">Ladies Ministries Department (LMD)</option>
                 <option value="YMD">Youth Ministries Department (YMD)</option>

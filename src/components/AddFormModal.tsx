@@ -531,7 +531,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
               {/* Department Section */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-3">
-                  Department <span className="text-xs text-gray-500">(optional)</span>
+                  Department <span className="text-xs text-gray-500"></span>
                 </label>
                 <select
                   value={formData.department}
@@ -540,7 +540,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
                     errors.department ? 'border-red-500' : 'border-gray-300'
                   }`}
                 >
-                  <option value="">Select Department (Optional)</option>
+                  <option value="">Select Department</option>
                   <option value="AMD">Apostolic Men's Department (AMD)</option>
                   <option value="LMD">Ladies Ministries Department (LMD)</option>
                   <option value="YMD">Youth Ministries Department (YMD)</option>
