@@ -91,6 +91,7 @@ class ApiService {
     limit?: number;
     search?: string;
     attendeesStatus?: string;
+    department?: string;
     dateFrom?: string;
     dateTo?: string;
   }): Promise<ApiResponse> {
