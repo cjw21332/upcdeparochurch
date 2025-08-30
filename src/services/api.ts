@@ -38,6 +38,7 @@ export interface SubmissionData {
     baptism: boolean;
   };
   department: string;
+  department: string;
   prayerRequest: string;
 }
 
@@ -91,6 +92,7 @@ class ApiService {
     limit?: number;
     search?: string;
     attendeesStatus?: string;
+    department?: string;
     dateFrom?: string;
     dateTo?: string;
   }): Promise<ApiResponse> {

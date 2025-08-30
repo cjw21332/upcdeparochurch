@@ -249,6 +249,7 @@ def submit_form():
             'dateOfBaptism': form_data.get('dateOfBaptism', ''),  # Optional field
             'dateOfSubmission': form_data['dateOfSubmission'],
             'infoRequested': selected_interests,
+            'department': department_display,
             'prayerRequest': form_data.get('prayerRequest', ''),
             'submittedAt': datetime.now(timezone.utc),  # Precise timestamp for sorting
             'status': 'active'
@@ -300,6 +301,7 @@ def get_submissions():
         limit = int(request.args.get('limit', 10))
         search = request.args.get('search', '')
         attendees_status = request.args.get('attendeesStatus', '')
+        department = request.args.get('department', '')
         date_from = request.args.get('dateFrom', '')
         date_to = request.args.get('dateTo', '')
         
@@ -320,6 +322,10 @@ def get_submissions():
         # Add attendees status filter - Updated field name
         if attendees_status and attendees_status != 'All':
             query['attendeesStatus'] = attendees_status
+        
+        # Add department filter
+        if department and department != 'All Department':
+            query['department'] = department
         
         # Add date range filter - Updated to use dateOfSubmission
         if date_from or date_to:
@@ -472,6 +478,14 @@ def update_submission(submission_id):
         }
         department_display = department_map.get(department_value, '') if department_value else ''
         
+        department_value = form_data.get('department', '')
+        department_map = {
+            'amd': 'Apostolic Men\'s Department (AMD)',
+            'lmd': 'Ladies Ministries Department (LMD)',
+            'ymd': 'Youth Ministries Department (YMD)'
+        }
+        department_display = department_map.get(department_value, '') if department_value else ''
+        
         # Convert attendees status to readable format
         attendees_status_map = {
             'first-time': '1st Time Guest',
@@ -493,6 +507,7 @@ def update_submission(submission_id):
             'dateOfBaptism': form_data.get('dateOfBaptism', ''),
             'dateOfSubmission': form_data['dateOfSubmission'],
             'infoRequested': selected_interests,
+            'department': department_display,
             'department': department_display,
             'prayerRequest': form_data.get('prayerRequest', ''),
             'updatedAt': datetime.now(timezone.utc)
