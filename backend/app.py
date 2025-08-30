@@ -330,6 +330,16 @@ def get_submissions():
             query['attendeesStatus'] = attendees_status
         
         # Add department filter
+        department = request.args.get('department', '')
+        if department and department != 'all':
+            if department not in ('AMD', 'LMD', 'YMD'):
+                return jsonify({
+                    'status': 'error',
+                    'message': 'Invalid department'
+                }), 400
+            query['department'] = department
+        
+        # Add department filter
         if department and department != 'all':
             query['department'] = department
         
@@ -345,13 +355,27 @@ def get_submissions():
         # Calculate skip value for pagination
         skip = (page - 1) * limit
         
+        # Handle sorting
+        sort_param = request.args.get('sort', 'submittedAt:desc')
+        if sort_param == 'submittedAt:desc':
+            sort_spec = [('submittedAt', -1)]
+        elif sort_param == 'submittedAt:asc':
+            sort_spec = [('submittedAt', 1)]
+        elif sort_param == 'surname:asc':
+            sort_spec = [('surname', 1), ('firstName', 1)]
+        elif sort_param == 'surname:desc':
+            sort_spec = [('surname', -1), ('firstName', -1)]
+        else:
+            # fallback to default
+            sort_spec = [('submittedAt', -1)]
+        
         # Get total count with optimized query
         total_count = submissions_collection.count_documents(query)
         logger.info(f"Total documents matching query: {total_count}")
         
-        # Get submissions with pagination, sorted by submittedAt for proper chronological order
+        # Get submissions with pagination and sorting
         submissions = list(submissions_collection.find(query)
-                          .sort('submittedAt', -1)  # Sort by submission time (newest first by default)
+                          .sort(sort_spec)
                           .skip(skip)
                           .limit(limit))
         
@@ -477,15 +501,23 @@ def update_submission(submission_id):
         
         # Process department data
         department_value = form_data.get('department', '')
-        department_map = {
-            'amd': 'AMD',
-            'lmd': 'LMD',
-            'ymd': 'YMD',
-            'Apostolic Men\'s Department (AMD)': 'AMD',
-            'Ladies Ministries Department (LMD)': 'LMD',
-            'Youth Ministries Department (YMD)': 'YMD'
-        }
-        department_code = department_map.get(department_value, '') if department_value else ''
+        department_code = None
+        if department_value:
+            # Map full labels to codes if needed
+            department_map = {
+                'AMD': 'AMD',
+                'LMD': 'LMD', 
+                'YMD': 'YMD',
+                'Apostolic Men\'s Department (AMD)': 'AMD',
+                'Ladies Ministries Department (LMD)': 'LMD',
+                'Youth Ministries Department (YMD)': 'YMD'
+            }
+            department_code = department_map.get(department_value)
+            if not department_code:
+                return jsonify({
+                    'status': 'error',
+                    'message': 'Invalid department'
+                }), 400
         
         # Convert attendees status to readable format
         attendees_status_map = {
@@ -508,7 +540,7 @@ def update_submission(submission_id):
             'dateOfBaptism': form_data.get('dateOfBaptism', ''),
             'dateOfSubmission': form_data['dateOfSubmission'],
             'infoRequested': selected_interests,
-            'department': department_code if department_code else None,
+            'department': department_code,
             'prayerRequest': form_data.get('prayerRequest', ''),
             'updatedAt': datetime.now(timezone.utc)
         }
