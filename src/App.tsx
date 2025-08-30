@@ -35,6 +35,7 @@ function App() {
         suffix: pendingFormData.suffix,
         address: pendingFormData.address,
         birthdate: pendingFormData.birthdate,
+          department: pendingFormData.department,
         dateOfBaptism: pendingFormData.dateOfBaptism,
         contactNumber: pendingFormData.contactNumber,
         email: pendingFormData.email,

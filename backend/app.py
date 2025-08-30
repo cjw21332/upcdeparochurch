@@ -230,9 +230,8 @@ def submit_form():
         
         # Process department data
         department_value = form_data.get('department', '')
-        # Validate department code
-        valid_departments = ['AMD', 'LMD', 'YMD']
-        department_code = department_value if department_value in valid_departments else None
+        # Process department value - ensure it's stored correctly
+        department_code = department_value if department_value in ['AMD', 'LMD', 'YMD'] else None
         
         # Convert attendees status to readable format
         attendees_status_map = {
@@ -477,15 +476,8 @@ def update_submission(submission_id):
         
         # Process department data
         department_value = form_data.get('department', '')
-        department_map = {
-            'amd': 'AMD',
-            'lmd': 'LMD',
-            'ymd': 'YMD',
-            'Apostolic Men\'s Department (AMD)': 'AMD',
-            'Ladies Ministries Department (LMD)': 'LMD',
-            'Youth Ministries Department (YMD)': 'YMD'
-        }
-        department_code = department_map.get(department_value, '') if department_value else ''
+        # Process department value - ensure it's stored correctly
+        department_code = department_value if department_value in ['AMD', 'LMD', 'YMD'] else None
         
         # Convert attendees status to readable format
         attendees_status_map = {
@@ -508,7 +500,7 @@ def update_submission(submission_id):
             'dateOfBaptism': form_data.get('dateOfBaptism', ''),
             'dateOfSubmission': form_data['dateOfSubmission'],
             'infoRequested': selected_interests,
-            'department': department_code if department_code else None,
+            'department': department_code,
             'prayerRequest': form_data.get('prayerRequest', ''),
             'updatedAt': datetime.now(timezone.utc)
         }
