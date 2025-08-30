@@ -425,9 +425,9 @@ const AdminDashboard: React.FC = () => {
                   className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
                 >
                   <option value="all">All Department</option>
-                  <option value="AMD">Apostolic Men's Department (AMD)</option>
-                  <option value="LMD">Ladies Ministries Department (LMD)</option>
-                  <option value="YMD">Youth Ministries Department (YMD)</option>
+                  <option value="AMD">AMD</option>
+                  <option value="LMD">LMD</option>
+                  <option value="YMD">YMD</option>
                 </select>
                 <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
               </div>

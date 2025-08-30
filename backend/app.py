@@ -229,9 +229,7 @@ def submit_form():
             selected_interests.append('Baptism & Counseling')
         
         # Process department data
-        department_value = form_data.get('department', '')
-        # Process department value - ensure it's stored correctly
-        department_code = department_value if department_value in ['AMD', 'LMD', 'YMD'] else None
+        department_code = form_data.get('department', '').strip()
         
         # Convert attendees status to readable format
         attendees_status_map = {
@@ -475,9 +473,7 @@ def update_submission(submission_id):
             selected_interests.append('Baptism & Counseling')
         
         # Process department data
-        department_value = form_data.get('department', '')
-        # Process department value - ensure it's stored correctly
-        department_code = department_value if department_value in ['AMD', 'LMD', 'YMD'] else None
+        department_code = form_data.get('department', '').strip()
         
         # Convert attendees status to readable format
         attendees_status_map = {

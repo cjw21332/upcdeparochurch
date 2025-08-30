@@ -533,18 +533,15 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
                 <label className="block text-sm font-medium text-gray-700 mb-3">
                   Department <span className="text-xs text-gray-500"></span>
                 </label>
-                <select
+                <input
+                  type="text"
+                  placeholder="Enter department (e.g., AMD, LMD, YMD)"
                   value={formData.department}
                   onChange={(e) => handleInputChange('department', e.target.value)}
                   className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
                     errors.department ? 'border-red-500' : 'border-gray-300'
                   }`}
-                >
-                  <option value="">Select Department</option>
-                  <option value="AMD">Apostolic Men's Department (AMD)</option>
-                  <option value="LMD">Ladies Ministries Department (LMD)</option>
-                  <option value="YMD">Youth Ministries Department (YMD)</option>
-                </select>
+                />
                 {errors.department && <p className="text-red-500 text-xs mt-1">{errors.department}</p>}
               </div>
             </div>
