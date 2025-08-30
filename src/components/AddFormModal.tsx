@@ -531,36 +531,20 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
               {/* Department Section */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-3">
-                  Department <span className="text-xs text-gray-500"></span>
+                  Department <span className="text-xs text-gray-500">(optional)</span>
                 </label>
-                <div className="grid grid-cols-1 gap-3">
-                  {[
-                    { value: 'amd', label: 'Apostolic Men\'s Department (AMD)' },
-                    { value: 'lmd', label: 'Ladies Ministries Department (LMD)' },
-                    { value: 'ymd', label: 'Youth Ministries Department (YMD)' },
-                  ].map((option) => (
-                    <label key={option.value} className="flex items-center cursor-pointer text-sm">
-                      <input
-                        type="radio"
-                        name="department"
-                        value={option.value}
-                        checked={formData.department === option.value}
-                        onChange={(e) => handleInputChange('department', e.target.value)}
-                        className="sr-only"
-                      />
-                      <div className={`w-4 h-4 rounded-full border-2 mr-3 flex items-center justify-center transition-colors ${
-                        formData.department === option.value
-                          ? 'border-teal-500 bg-teal-500'
-                          : 'border-gray-300'
-                      }`}>
-                        {formData.department === option.value && (
-                          <div className="w-2 h-2 rounded-full bg-white"></div>
-                        )}
-                      </div>
-                      <span className="text-gray-700">{option.label}</span>
-                    </label>
-                  ))}
-                </div>
+                <select
+                  value={formData.department}
+                  onChange={(e) => handleInputChange('department', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
+                    errors.department ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                >
+                  <option value="">Select Department (Optional)</option>
+                  <option value="AMD">Apostolic Men's Department (AMD)</option>
+                  <option value="LMD">Ladies Ministries Department (LMD)</option>
+                  <option value="YMD">Youth Ministries Department (YMD)</option>
+                </select>
                 {errors.department && <p className="text-red-500 text-xs mt-1">{errors.department}</p>}
               </div>
             </div>
