@@ -32,6 +32,7 @@ interface EditFormModalProps {
   submissions: FormSubmission[];
   editingSubmission: FormSubmission | null;
   setEditingSubmission: (submission: FormSubmission | null) => void;
+  loadAllSubmissions?: () => Promise<FormSubmission[]>;
 }
 
 const EditFormModal: React.FC<EditFormModalProps> = ({ 
@@ -40,12 +41,14 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
   onSuccess, 
   submissions, 
   editingSubmission, 
-  setEditingSubmission 
+  setEditingSubmission,
+  loadAllSubmissions
 }) => {
   const [baptismDateFormat, setBaptismDateFormat] = useState<'full' | 'monthYear' | 'year'>('full');
   const [showBaptismDropdown, setShowBaptismDropdown] = useState(false);
   const [showSelectionList, setShowSelectionList] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [allSubmissions, setAllSubmissions] = useState<FormSubmission[]>([]);
   const [formData, setFormData] = useState<FormData>({
     surname: '',
     firstName: '',
@@ -73,8 +76,8 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
   const [showValidationModal, setShowValidationModal] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
-  // Filter submissions based on search term
-  const filteredSubmissions = submissions.filter(submission =>
+  // Filter submissions based on search term - use allSubmissions if available
+  const filteredSubmissions = (allSubmissions.length > 0 ? allSubmissions : submissions).filter(submission =>
     submission.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     submission.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
     submission.phone.includes(searchTerm)
@@ -136,6 +139,16 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
     return 'full';
   };
   // Load form data when editing submission is selected
+  useEffect(() => {
+    if (isOpen && loadAllSubmissions) {
+      loadAllSubmissions().then(data => {
+        setAllSubmissions(data);
+      }).catch(error => {
+        console.error('Error loading all submissions:', error);
+      });
+    }
+  }, [isOpen, loadAllSubmissions]);
+
   useEffect(() => {
     if (editingSubmission) {
       const attendeesStatusValue = editingSubmission.attendeesStatus === '1st Time Guest' ? 'first-time' : 'regular';

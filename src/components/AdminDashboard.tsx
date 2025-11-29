@@ -101,11 +101,32 @@ const AdminDashboard: React.FC = () => {
     }
   };
 
+  // Load all active submissions (no pagination)
+  const loadAllSubmissions = async () => {
+    try {
+      const allSubmissionsResponse = await apiService.getSubmissions({
+        page: 1,
+        limit: 10000, // Large number to fetch all active submissions
+        search: searchTerm,
+        attendeesStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
+        department: departmentFilter === 'all' ? '' : departmentFilter,
+      });
+
+      if (allSubmissionsResponse.status === 'success') {
+        return allSubmissionsResponse.data || [];
+      }
+      return [];
+    } catch (error) {
+      console.error('Error loading all submissions:', error);
+      return [];
+    }
+  };
+
   // Load data
   const loadData = async () => {
     setLoading(true);
     try {
-      // Load submissions with filters
+      // Load submissions with filters for display
       const submissionsResponse = await apiService.getSubmissions({
         page: currentPage,
         limit: itemsPerPage,
@@ -159,54 +180,62 @@ const AdminDashboard: React.FC = () => {
     loadData();
   }, [attendeesStatusFilter, departmentFilter]);
 
-  const handleExportCSV = () => {
-    if (submissions.length === 0) {
-      alert('No data to export');
-      return;
+  const handleExportCSV = async () => {
+    try {
+      // Fetch all submissions for export
+      const allData = await loadAllSubmissions();
+      
+      if (allData.length === 0) {
+        alert('No data to export');
+        return;
+      }
+
+      const headers = [
+        'Name',
+        'Phone',
+        'Email', 
+        'Address',
+        'Birthdate',
+        'Date of Baptism',
+        'Attendees Status',
+        'Department',
+        'Info Requested',
+        'Prayer Request',
+        'Date of Submission',
+        'Submitted At'
+      ];
+
+      const csvContent = [
+        headers.join(','),
+        ...allData.map(submission => [
+          `"${submission.name}"`,
+          `"${submission.phone}"`,
+          `"${submission.email}"`,
+          `"${submission.address}"`,
+          `"${submission.birthdate}"`,
+          `"${submission.dateOfBaptism || ''}"`,
+          `"${submission.attendeesStatus}"`,
+          `"${getDepartmentLabel(submission.department)}"`,
+          `"${submission.infoRequested.join(', ')}"`,
+          `"${submission.prayerRequest.replace(/"/g, '""')}"`,
+          `"${submission.dateOfSubmission}"`,
+          `"${submission.submittedAt ? new Date(submission.submittedAt).toLocaleString() : ''}"`
+        ].join(','))
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `upc-deparo-submissions-${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error('Error exporting CSV:', error);
+      alert('Failed to export CSV');
     }
-
-    const headers = [
-      'Name',
-      'Phone',
-      'Email', 
-      'Address',
-      'Birthdate',
-      'Date of Baptism',
-      'Attendees Status',
-      'Department',
-      'Info Requested',
-      'Prayer Request',
-      'Date of Submission',
-      'Submitted At'
-    ];
-
-    const csvContent = [
-      headers.join(','),
-      ...submissions.map(submission => [
-        `"${submission.name}"`,
-        `"${submission.phone}"`,
-        `"${submission.email}"`,
-        `"${submission.address}"`,
-        `"${submission.birthdate}"`,
-        `"${submission.dateOfBaptism || ''}"`,
-        `"${submission.attendeesStatus}"`,
-        `"${getDepartmentLabel(submission.department)}"`,
-        `"${submission.infoRequested.join(', ')}"`,
-        `"${submission.prayerRequest.replace(/"/g, '""')}"`,
-        `"${submission.dateOfSubmission}"`,
-        `"${submission.submittedAt ? new Date(submission.submittedAt).toLocaleString() : ''}"`
-      ].join(','))
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `upc-deparo-submissions-${new Date().toISOString().split('T')[0]}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   const handleSuccessModalClose = () => {
@@ -353,14 +382,31 @@ const AdminDashboard: React.FC = () => {
                 Add Information
               </button>
               <button
-                onClick={() => setShowEditModal(true)}
+                onClick={async () => {
+                const allData = await loadAllSubmissions();
+                if (allData.length === 0) {
+                  alert('No data available to edit');
+                  return;
+                }
+                // Pass all submissions to edit modal for searching
+                setEditingSubmission(null);
+                setShowEditModal(true);
+              }}
                 className="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors duration-200"
               >
                 <Edit className="w-4 h-4 mr-2" />
                 Edit Information
               </button>
               <button
-                onClick={() => setShowDeleteModal(true)}
+                onClick={async () => {
+                const allData = await loadAllSubmissions();
+                if (allData.length === 0) {
+                  alert('No data available to delete');
+                  return;
+                }
+                // Pass all submissions to delete modal for searching
+                setShowDeleteModal(true);
+              }}
                 className="inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors duration-200"
               >
                 <Trash2 className="w-4 h-4 mr-2" />

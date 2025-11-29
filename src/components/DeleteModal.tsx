@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Loader2, Search, Trash2 } from 'lucide-react';
 import { apiService } from '../services/api';
 
@@ -26,17 +26,29 @@ interface DeleteModalProps {
   onClose: () => void;
   onSuccess: (count: number) => void;
   submissions: FormSubmission[];
+  loadAllSubmissions?: () => Promise<FormSubmission[]>;
 }
 
-const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, onClose, onSuccess, submissions }) => {
+const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, onClose, onSuccess, submissions, loadAllSubmissions }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [confirmationChecked, setConfirmationChecked] = useState(false);
+  const [allSubmissions, setAllSubmissions] = useState<FormSubmission[]>([]);
 
-  // Filter submissions based on search term
-  const filteredSubmissions = submissions.filter(submission =>
+  useEffect(() => {
+    if (isOpen && loadAllSubmissions) {
+      loadAllSubmissions().then(data => {
+        setAllSubmissions(data);
+      }).catch(error => {
+        console.error('Error loading all submissions:', error);
+      });
+    }
+  }, [isOpen, loadAllSubmissions]);
+
+  // Filter submissions based on search term - use allSubmissions if available
+  const filteredSubmissions = (allSubmissions.length > 0 ? allSubmissions : submissions).filter(submission =>
     submission.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     submission.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
     submission.phone.includes(searchTerm)
