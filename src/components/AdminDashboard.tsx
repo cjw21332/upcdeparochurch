@@ -435,8 +435,8 @@ const AdminDashboard: React.FC = () => {
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
           {/* First Row: Search, From Date, To Date */}
           <div className="flex flex-col lg:flex-row gap-4 mb-6 lg:items-end">
-            {/* Search Bar - Shorter width */}
-            <div className="w-80 flex-shrink-0">
+            {/* Search Bar - Much Wider */}
+            <div className="flex-1 min-w-0">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
@@ -449,9 +449,9 @@ const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Date Range Filters - Much Larger and Equal Width */}
-            <div className="flex gap-4 flex-1">
-              <div className="flex-1">
+            {/* Date Range Filters - Less Wide */}
+            <div className="flex gap-3 flex-shrink-0">
+              <div className="w-48">
                 <label className="block text-xs font-medium text-gray-600 mb-1">From Date</label>
                 <input
                   type="date"
@@ -460,7 +460,7 @@ const AdminDashboard: React.FC = () => {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
                 />
               </div>
-              <div className="flex-1">
+              <div className="w-48">
                 <label className="block text-xs font-medium text-gray-600 mb-1">To Date</label>
                 <input
                   type="date"
@@ -474,13 +474,13 @@ const AdminDashboard: React.FC = () => {
           </div>
 
           {/* Second Row: Attendees Status, Newest First, All Department, Export CSV */}
-          <div className="flex flex-col lg:flex-row gap-4 mb-6 items-start lg:items-center">
+          <div className="flex flex-col lg:flex-row gap-4 mb-6 items-start lg:items-center lg:justify-start">
             {/* Attendees Status Filter */}
-            <div className="relative w-full sm:w-auto flex-shrink-0">
+            <div className="relative flex-shrink-0">
               <select
                 value={attendeesStatusFilter}
                 onChange={(e) => setAttendeesStatusFilter(e.target.value)}
-                className="appearance-none w-full sm:w-auto bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
               >
                 <option value="All">All Attendees Status</option>
                 <option value="1st Time Guest">1st Time Guest</option>
@@ -490,11 +490,11 @@ const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Sort Order */}
-            <div className="relative w-full sm:w-auto flex-shrink-0">
+            <div className="relative flex-shrink-0">
               <select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest' | 'a-z' | 'z-a')}
-                className="appearance-none w-full sm:w-auto bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
               >
                 <option value="newest">Newest First</option>
                 <option value="oldest">Oldest First</option>
@@ -505,11 +505,11 @@ const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Department Filter */}
-            <div className="relative w-full sm:w-auto flex-shrink-0">
+            <div className="relative flex-shrink-0">
               <select
                 value={departmentFilter}
                 onChange={(e) => setDepartmentFilter(e.target.value)}
-                className="appearance-none w-full sm:w-auto bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
               >
                 <option value="all">Select a department</option>
                 <option value="amd">Apostolic Men's Department (AMD)</option>
@@ -519,10 +519,10 @@ const AdminDashboard: React.FC = () => {
               <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
             </div>
 
-            {/* Export Button - Match date filter width */}
+            {/* Export Button - Maximize left space */}
             <button
               onClick={handleExportCSV}
-              className="w-full lg:w-auto inline-flex items-center justify-center px-6 py-2 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors duration-200 whitespace-nowrap"
+              className="w-full lg:flex-1 inline-flex items-center justify-center px-6 py-2 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors duration-200 whitespace-nowrap"
             >
               <Download className="w-4 h-4 mr-2" />
               Export CSV
