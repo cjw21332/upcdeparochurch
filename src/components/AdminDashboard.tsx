@@ -65,7 +65,10 @@ const AdminDashboard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [attendeesStatusFilter, setAttendeesStatusFilter] = useState('All');
   const [departmentFilter, setDepartmentFilter] = useState('all');
-  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'a-z' | 'z-a'>('newest');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [selectedInfoRequested, setSelectedInfoRequested] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalSubmissions, setTotalSubmissions] = useState(0);
@@ -136,7 +139,15 @@ const AdminDashboard: React.FC = () => {
       });
 
       if (submissionsResponse.status === 'success') {
-        setSubmissions(submissionsResponse.data || []);
+        let data = submissionsResponse.data || [];
+        
+        // Apply date range and info requested filters
+        data = filterSubmissionsByDateAndInfo(data);
+        
+        // Apply sorting
+        data = sortSubmissions(data);
+        
+        setSubmissions(data);
         setTotalPages(submissionsResponse.pagination?.pages || 1);
         setTotalSubmissions(submissionsResponse.pagination?.total || 0);
       }
@@ -153,13 +164,61 @@ const AdminDashboard: React.FC = () => {
     }
   };
 
+  // Sort submissions based on sortOrder
+  const sortSubmissions = (data: FormSubmission[]) => {
+    const sorted = [...data];
+    switch (sortOrder) {
+      case 'newest':
+        return sorted.sort((a, b) => new Date(b.dateOfSubmission || 0).getTime() - new Date(a.dateOfSubmission || 0).getTime());
+      case 'oldest':
+        return sorted.sort((a, b) => new Date(a.dateOfSubmission || 0).getTime() - new Date(b.dateOfSubmission || 0).getTime());
+      case 'a-z':
+        return sorted.sort((a, b) => {
+          const aName = `${a.surname} ${a.firstName} ${a.middleName}`.toLowerCase();
+          const bName = `${b.surname} ${b.firstName} ${b.middleName}`.toLowerCase();
+          return aName.localeCompare(bName);
+        });
+      case 'z-a':
+        return sorted.sort((a, b) => {
+          const aName = `${a.surname} ${a.firstName} ${a.middleName}`.toLowerCase();
+          const bName = `${b.surname} ${b.firstName} ${b.middleName}`.toLowerCase();
+          return bName.localeCompare(aName);
+        });
+      default:
+        return sorted;
+    }
+  };
+
+  // Filter submissions by date range and info requested
+  const filterSubmissionsByDateAndInfo = (data: FormSubmission[]) => {
+    return data.filter(submission => {
+      // Date range filter
+      if (fromDate || toDate) {
+        const submissionDate = new Date(submission.dateOfSubmission).getTime();
+        if (fromDate && new Date(fromDate).getTime() > submissionDate) return false;
+        if (toDate) {
+          const toDateNext = new Date(toDate);
+          toDateNext.setHours(23, 59, 59, 999);
+          if (toDateNext.getTime() < submissionDate) return false;
+        }
+      }
+      
+      // Info requested filter
+      if (selectedInfoRequested.length > 0) {
+        return selectedInfoRequested.some(info => submission.infoRequested.includes(info));
+      }
+      
+      return true;
+    });
+  };
+
   // Initial load and connection check
   useEffect(() => {
     if (isAuthenticated) {
       checkConnection();
       loadData();
     }
-  }, [isAuthenticated, currentPage, searchTerm, attendeesStatusFilter, departmentFilter, sortOrder]);
+  }, [isAuthenticated, currentPage, searchTerm, attendeesStatusFilter, departmentFilter, sortOrder, fromDate, toDate, selectedInfoRequested]);
 
   // Debounced search
   useEffect(() => {
@@ -178,7 +237,7 @@ const AdminDashboard: React.FC = () => {
     if (!isAuthenticated) return;
     setCurrentPage(1);
     loadData();
-  }, [attendeesStatusFilter, departmentFilter]);
+  }, [attendeesStatusFilter, departmentFilter, fromDate, toDate, selectedInfoRequested]);
 
   const handleExportCSV = async () => {
     try {
@@ -424,65 +483,125 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Filters & Search */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
-          <div className="flex flex-col lg:flex-row gap-4">
-            {/* Search */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+          {/* First Row: Search and Date Filters and Export */}
+          <div className="flex flex-col lg:flex-row gap-4 mb-6 lg:items-end">
+            {/* Search Bar */}
             <div className="flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
                   type="text"
-                  placeholder="Search by name, email, or phone..."
+                  placeholder="Search name, email, phone addr"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
                 />
               </div>
             </div>
-            
-            {/* Filters Row */}
+
+            {/* Date Range Filters */}
+            <div className="flex gap-2">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">From Date</label>
+                <input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">To Date</label>
+                <input
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                />
+              </div>
+            </div>
+
+            {/* Export Button */}
+            <button
+              onClick={handleExportCSV}
+              className="inline-flex items-center justify-center px-6 py-3 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors duration-200 whitespace-nowrap"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export CSV
+            </button>
+          </div>
+
+          {/* Second Row: Attendees Status and Sorting */}
+          <div className="flex flex-col sm:flex-row gap-4 mb-6">
+            {/* Attendees Status Filter */}
+            <div className="relative flex-1 sm:flex-none">
+              <select
+                value={attendeesStatusFilter}
+                onChange={(e) => setAttendeesStatusFilter(e.target.value)}
+                className="appearance-none w-full sm:w-auto bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+              >
+                <option value="All">All Attendees Status</option>
+                <option value="1st Time Guest">1st Time Guest</option>
+                <option value="Regular Attender">Regular Attender</option>
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+            </div>
+
+            {/* Sort Order */}
+            <div className="relative flex-1 sm:flex-none">
+              <select
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest' | 'a-z' | 'z-a')}
+                className="appearance-none w-full sm:w-auto bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+              >
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="a-z">A to Z</option>
+                <option value="z-a">Z to A</option>
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+            </div>
+
+            {/* Department Filter */}
+            <div className="relative flex-1 sm:flex-none">
+              <select
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+                className="appearance-none w-full sm:w-auto bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+              >
+                <option value="all">All Department</option>
+                <option value="AMD">AMD</option>
+                <option value="LMD">LMD</option>
+                <option value="YMD">YMD</option>
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+            </div>
+          </div>
+
+          {/* Third Row: Filter by Information Requested */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-3">Filter by Information Requested:</label>
             <div className="flex flex-wrap gap-3">
-              {/* Attendees Status Filter */}
-              <div className="relative">
-                <select
-                  value={attendeesStatusFilter}
-                  onChange={(e) => setAttendeesStatusFilter(e.target.value)}
-                  className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+              {['Becoming a Christian', 'Volunteer', 'Small Group', 'Baptism & Counseling'].map((info) => (
+                <button
+                  key={info}
+                  onClick={() => {
+                    setSelectedInfoRequested(prev =>
+                      prev.includes(info)
+                        ? prev.filter(i => i !== info)
+                        : [...prev, info]
+                    );
+                  }}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-colors duration-200 ${
+                    selectedInfoRequested.includes(info)
+                      ? 'bg-teal-600 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
                 >
-                  <option value="All">All Status</option>
-                  <option value="1st Time Guest">1st Time Guest</option>
-                  <option value="Regular Attender">Regular Attender</option>
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-              </div>
-
-              {/* Sort Order */}
-              <div className="relative">
-                <select
-                  value={sortOrder}
-                  onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')}
-                  className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-                >
-                  <option value="newest">Newest First</option>
-                  <option value="oldest">Oldest First</option>
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-              </div>
-
-              {/* Department Filter */}
-              <div className="relative">
-                <select
-                  value={departmentFilter}
-                  onChange={(e) => setDepartmentFilter(e.target.value)}
-                  className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-                >
-                  <option value="all">All Department</option>
-                  <option value="AMD">AMD</option>
-                  <option value="LMD">LMD</option>
-                  <option value="YMD">YMD</option>
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-              </div>
+                  {info}
+                </button>
+              ))}
             </div>
           </div>
         </div>
