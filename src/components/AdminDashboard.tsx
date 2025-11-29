@@ -429,65 +429,12 @@ const AdminDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Actions Bar */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="inline-flex items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors duration-200"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Information
-              </button>
-              <button
-                onClick={async () => {
-                const allData = await loadAllSubmissions();
-                if (allData.length === 0) {
-                  alert('No data available to edit');
-                  return;
-                }
-                // Pass all submissions to edit modal for searching
-                setEditingSubmission(null);
-                setShowEditModal(true);
-              }}
-                className="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors duration-200"
-              >
-                <Edit className="w-4 h-4 mr-2" />
-                Edit Information
-              </button>
-              <button
-                onClick={async () => {
-                const allData = await loadAllSubmissions();
-                if (allData.length === 0) {
-                  alert('No data available to delete');
-                  return;
-                }
-                // Pass all submissions to delete modal for searching
-                setShowDeleteModal(true);
-              }}
-                className="inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors duration-200"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete Information
-              </button>
-            </div>
-            <button
-              onClick={handleExportCSV}
-              className="inline-flex items-center px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors duration-200"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Export CSV
-            </button>
-          </div>
-        </div>
-
         {/* Filters & Search */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-          {/* First Row: Search and Date Filters and Export */}
+          {/* First Row: Search, From Date, To Date, Export CSV */}
           <div className="flex flex-col lg:flex-row gap-4 mb-6 lg:items-end">
             {/* Search Bar */}
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
@@ -500,24 +447,24 @@ const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Date Range Filters */}
-            <div className="flex gap-2">
-              <div>
+            {/* Date Range Filters - Wider */}
+            <div className="flex gap-3 flex-shrink-0">
+              <div className="flex-1 min-w-[150px]">
                 <label className="block text-xs font-medium text-gray-600 mb-1">From Date</label>
                 <input
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
                 />
               </div>
-              <div>
+              <div className="flex-1 min-w-[150px]">
                 <label className="block text-xs font-medium text-gray-600 mb-1">To Date</label>
                 <input
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
                 />
               </div>
             </div>
@@ -525,17 +472,17 @@ const AdminDashboard: React.FC = () => {
             {/* Export Button */}
             <button
               onClick={handleExportCSV}
-              className="inline-flex items-center justify-center px-6 py-3 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors duration-200 whitespace-nowrap"
+              className="inline-flex items-center justify-center px-6 py-3 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors duration-200 whitespace-nowrap flex-shrink-0"
             >
               <Download className="w-4 h-4 mr-2" />
               Export CSV
             </button>
           </div>
 
-          {/* Second Row: Attendees Status and Sorting */}
-          <div className="flex flex-col sm:flex-row gap-4 mb-6">
+          {/* Second Row: Attendees Status, Newest First, All Department */}
+          <div className="flex flex-col sm:flex-row gap-4 mb-6 items-start sm:items-center">
             {/* Attendees Status Filter */}
-            <div className="relative flex-1 sm:flex-none">
+            <div className="relative w-full sm:w-auto flex-shrink-0">
               <select
                 value={attendeesStatusFilter}
                 onChange={(e) => setAttendeesStatusFilter(e.target.value)}
@@ -549,7 +496,7 @@ const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Sort Order */}
-            <div className="relative flex-1 sm:flex-none">
+            <div className="relative w-full sm:w-auto flex-shrink-0">
               <select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest' | 'a-z' | 'z-a')}
@@ -564,7 +511,7 @@ const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Department Filter */}
-            <div className="relative flex-1 sm:flex-none">
+            <div className="relative w-full sm:w-auto flex-shrink-0">
               <select
                 value={departmentFilter}
                 onChange={(e) => setDepartmentFilter(e.target.value)}
@@ -579,29 +526,71 @@ const AdminDashboard: React.FC = () => {
             </div>
           </div>
 
-          {/* Third Row: Filter by Information Requested */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">Filter by Information Requested:</label>
-            <div className="flex flex-wrap gap-3">
-              {['Becoming a Christian', 'Volunteer', 'Small Group', 'Baptism & Counseling'].map((info) => (
-                <button
-                  key={info}
-                  onClick={() => {
-                    setSelectedInfoRequested(prev =>
-                      prev.includes(info)
-                        ? prev.filter(i => i !== info)
-                        : [...prev, info]
-                    );
-                  }}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-colors duration-200 ${
-                    selectedInfoRequested.includes(info)
-                      ? 'bg-teal-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  {info}
-                </button>
-              ))}
+          {/* Third Row: Filter by Information Requested + Action Buttons */}
+          <div className="flex flex-col gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-3">Filter by Information Requested:</label>
+              <div className="flex flex-wrap gap-3 items-center">
+                {['Becoming a Christian', 'Volunteer', 'Small Group', 'Baptism & Counseling'].map((info) => (
+                  <button
+                    key={info}
+                    onClick={() => {
+                      setSelectedInfoRequested(prev =>
+                        prev.includes(info)
+                          ? prev.filter(i => i !== info)
+                          : [...prev, info]
+                      );
+                    }}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-colors duration-200 flex-shrink-0 ${
+                      selectedInfoRequested.includes(info)
+                        ? 'bg-gray-200 text-gray-800'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    {info}
+                  </button>
+                ))}
+
+                {/* Action Buttons */}
+                <div className="flex flex-wrap gap-2 ml-auto">
+                  <button
+                    onClick={() => setShowAddModal(true)}
+                    className="inline-flex items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors duration-200 flex-shrink-0"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Information
+                  </button>
+                  <button
+                    onClick={async () => {
+                      const allData = await loadAllSubmissions();
+                      if (allData.length === 0) {
+                        alert('No data available to edit');
+                        return;
+                      }
+                      setEditingSubmission(null);
+                      setShowEditModal(true);
+                    }}
+                    className="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors duration-200 flex-shrink-0"
+                  >
+                    <Edit className="w-4 h-4 mr-2" />
+                    Edit Information
+                  </button>
+                  <button
+                    onClick={async () => {
+                      const allData = await loadAllSubmissions();
+                      if (allData.length === 0) {
+                        alert('No data available to delete');
+                        return;
+                      }
+                      setShowDeleteModal(true);
+                    }}
+                    className="inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors duration-200 flex-shrink-0"
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Delete Information
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
