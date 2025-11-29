@@ -471,14 +471,6 @@ const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Export Button */}
-            <button
-              onClick={handleExportCSV}
-              className="inline-flex items-center justify-center px-6 py-3 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors duration-200 whitespace-nowrap flex-shrink-0"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Export CSV
-            </button>
           </div>
 
           {/* Second Row: Attendees Status, Newest First, All Department */}
@@ -519,13 +511,22 @@ const AdminDashboard: React.FC = () => {
                 onChange={(e) => setDepartmentFilter(e.target.value)}
                 className="appearance-none w-full sm:w-auto bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
               >
-                <option value="all">All Department</option>
-                <option value="AMD">AMD</option>
-                <option value="LMD">LMD</option>
-                <option value="YMD">YMD</option>
+                <option value="all">Select a department</option>
+                <option value="amd">Apostolic Men's Department (AMD)</option>
+                <option value="lmd">Ladies Ministries Department (LMD)</option>
+                <option value="ymd">Youth Ministries Department (YMD)</option>
               </select>
               <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
             </div>
+
+            {/* Export Button */}
+            <button
+              onClick={handleExportCSV}
+              className="inline-flex items-center justify-center px-6 py-2 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors duration-200 whitespace-nowrap flex-shrink-0"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export CSV
+            </button>
           </div>
 
           {/* Third Row: Filter by Information Requested + Action Buttons */}
