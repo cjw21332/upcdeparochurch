@@ -34,6 +34,10 @@ def submit_form():
                 'message': 'No data provided'
             }), 400
         
+        # Log the received data for debugging
+        logger.info(f"Received form data: {form_data}")
+        logger.info(f"Department value: {form_data.get('department', 'NOT PROVIDED')}")
+        
         # Validate required fields - handle both frontend and backend field names
         required_fields = ['surname', 'firstName', 'middleName', 'suffix', 'address', 
                           'birthdate', 'contactNumber', 'email']

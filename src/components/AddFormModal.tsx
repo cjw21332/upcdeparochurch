@@ -159,6 +159,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
     }
 
     try {
+      console.log('📤 AddFormModal sending data with department:', formData.department);
       const response = await apiService.submitForm({
         surname: formData.surname,
         firstName: formData.firstName,
@@ -172,6 +173,7 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
         dateOfSubmission: formData.dateOfSubmission,
         attendeesStatus: formData.attendeesStatus,
         interests: formData.interests,
+        department: formData.department,
         prayerRequest: formData.prayerRequest,
       });
 

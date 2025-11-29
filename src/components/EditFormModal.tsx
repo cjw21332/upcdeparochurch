@@ -260,6 +260,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
     }
 
     try {
+      console.log('📤 EditFormModal sending data with department:', formData.department);
       const response = await apiService.updateSubmission(editingSubmission.id, {
         surname: formData.surname,
         firstName: formData.firstName,
@@ -273,6 +274,7 @@ const EditFormModal: React.FC<EditFormModalProps> = ({
         dateOfSubmission: formData.dateOfSubmission,
         attendeesStatus: formData.attendeesStatus,
         interests: formData.interests,
+        department: formData.department,
         prayerRequest: formData.prayerRequest,
       });
 

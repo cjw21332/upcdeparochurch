@@ -12,6 +12,10 @@ class FormSubmission:
         guest_status = data.get('guestStatus') or data.get('attendeesStatus', '')
         submission_date = data.get('date') or data.get('dateOfSubmission', '')
         date_of_baptism = data.get('dateOfBaptism', '')
+        department_code = data.get('department', '')
+        
+        # Map department
+        mapped_department = self._map_department(department_code)
         
         document = {
             'name': f"{data['surname']}, {data['firstName']} {data['middleName']}",
@@ -27,11 +31,17 @@ class FormSubmission:
             'dateOfBaptism': date_of_baptism,
             'date': submission_date,
             'infoRequested': self._process_interests(data.get('interests', {})),
-            'department': self._map_department(data.get('department', '')),
+            'department': mapped_department,
             'prayerRequest': data.get('prayerRequest', ''),
             'submittedAt': datetime.utcnow(),
             'status': 'active'
         }
+        
+        # Debug logging
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"Creating document with department_code='{department_code}', mapped_department='{mapped_department}'")
+        logger.info(f"Full document: {document}")
         
         result = self.collection.insert_one(document)
         return str(result.inserted_id) if result.inserted_id else None

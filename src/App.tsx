@@ -27,6 +27,9 @@ function App() {
     setIsSubmitting(true);
     
     try {
+      // Log the form data being sent
+      console.log('📤 Sending form data with department:', pendingFormData.department);
+      
       // Submit data to backend
       const response = await apiService.submitForm({
         surname: pendingFormData.surname,
