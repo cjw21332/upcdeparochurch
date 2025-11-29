@@ -433,10 +433,10 @@ const AdminDashboard: React.FC = () => {
 
         {/* Filters & Search */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-          {/* First Row: Search, From Date, To Date, Export CSV */}
+          {/* First Row: Search, From Date, To Date */}
           <div className="flex flex-col lg:flex-row gap-4 mb-6 lg:items-end">
-            {/* Search Bar */}
-            <div className="flex-1 min-w-0">
+            {/* Search Bar - Shorter width */}
+            <div className="w-80 flex-shrink-0">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
@@ -449,9 +449,9 @@ const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Date Range Filters - Wider */}
-            <div className="flex gap-3 flex-shrink-0">
-              <div className="flex-1 min-w-[150px]">
+            {/* Date Range Filters - Much Larger and Equal Width */}
+            <div className="flex gap-4 flex-1">
+              <div className="flex-1">
                 <label className="block text-xs font-medium text-gray-600 mb-1">From Date</label>
                 <input
                   type="date"
@@ -460,7 +460,7 @@ const AdminDashboard: React.FC = () => {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
                 />
               </div>
-              <div className="flex-1 min-w-[150px]">
+              <div className="flex-1">
                 <label className="block text-xs font-medium text-gray-600 mb-1">To Date</label>
                 <input
                   type="date"
@@ -473,8 +473,8 @@ const AdminDashboard: React.FC = () => {
 
           </div>
 
-          {/* Second Row: Attendees Status, Newest First, All Department */}
-          <div className="flex flex-col sm:flex-row gap-4 mb-6 items-start sm:items-center">
+          {/* Second Row: Attendees Status, Newest First, All Department, Export CSV */}
+          <div className="flex flex-col lg:flex-row gap-4 mb-6 items-start lg:items-center">
             {/* Attendees Status Filter */}
             <div className="relative w-full sm:w-auto flex-shrink-0">
               <select
@@ -519,10 +519,10 @@ const AdminDashboard: React.FC = () => {
               <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
             </div>
 
-            {/* Export Button */}
+            {/* Export Button - Match date filter width */}
             <button
               onClick={handleExportCSV}
-              className="inline-flex items-center justify-center px-6 py-2 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors duration-200 whitespace-nowrap flex-shrink-0"
+              className="w-full lg:w-auto inline-flex items-center justify-center px-6 py-2 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors duration-200 whitespace-nowrap"
             >
               <Download className="w-4 h-4 mr-2" />
               Export CSV
