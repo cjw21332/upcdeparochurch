@@ -111,7 +111,7 @@ const AdminDashboard: React.FC = () => {
         page: 1,
         limit: 10000, // Large number to fetch all active submissions
         search: searchTerm,
-        attendeesStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
+        guestStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
         department: departmentFilter === 'all' ? '' : departmentFilter,
       });
 
@@ -134,9 +134,11 @@ const AdminDashboard: React.FC = () => {
         page: currentPage,
         limit: itemsPerPage,
         search: searchTerm,
-        attendeesStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
+        guestStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
         department: departmentFilter === 'all' ? '' : departmentFilter,
       });
+      
+      console.log('📊 Department filter sent:', departmentFilter === 'all' ? '' : departmentFilter);
 
       if (submissionsResponse.status === 'success') {
         let data = submissionsResponse.data || [];

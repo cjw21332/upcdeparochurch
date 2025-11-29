@@ -112,6 +112,7 @@ def get_submissions():
                 'YMD': 'Youth Ministries Department (YMD)'
             }
             mapped_department = department_map.get(department, department)
+            logger.info(f"Filtering by department: {department} -> {mapped_department}")
             query['department'] = mapped_department
         
         if date_from or date_to:

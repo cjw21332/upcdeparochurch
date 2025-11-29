@@ -90,7 +90,7 @@ class ApiService {
     page?: number;
     limit?: number;
     search?: string;
-    attendeesStatus?: string;
+    guestStatus?: string;
     department?: string;
     dateFrom?: string;
     dateTo?: string;
