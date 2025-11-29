@@ -8,6 +8,11 @@ class FormSubmission:
     
     def create(self, data):
         """Create a new form submission"""
+        # Handle both frontend and backend field names
+        guest_status = data.get('guestStatus') or data.get('attendeesStatus', '')
+        submission_date = data.get('date') or data.get('dateOfSubmission', '')
+        date_of_baptism = data.get('dateOfBaptism', '')
+        
         document = {
             'name': f"{data['surname']}, {data['firstName']} {data['middleName']}",
             'surname': data['surname'],
@@ -17,9 +22,10 @@ class FormSubmission:
             'phone': data['contactNumber'],
             'email': data['email'],
             'address': data['address'],
-            'guestStatus': self._map_guest_status(data['guestStatus']),
+            'guestStatus': self._map_guest_status(guest_status),
             'birthdate': data['birthdate'],
-            'date': data['date'],
+            'dateOfBaptism': date_of_baptism,
+            'date': submission_date,
             'infoRequested': self._process_interests(data.get('interests', {})),
             'department': self._map_department(data.get('department', '')),
             'prayerRequest': data.get('prayerRequest', ''),

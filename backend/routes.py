@@ -34,9 +34,9 @@ def submit_form():
                 'message': 'No data provided'
             }), 400
         
-        # Validate required fields
+        # Validate required fields - handle both frontend and backend field names
         required_fields = ['surname', 'firstName', 'middleName', 'suffix', 'address', 
-                          'birthdate', 'contactNumber', 'email', 'date', 'guestStatus']
+                          'birthdate', 'contactNumber', 'email']
         
         missing_fields = [field for field in required_fields if not form_data.get(field)]
         if missing_fields:
@@ -98,7 +98,17 @@ def get_submissions():
             query['guestStatus'] = guest_status
         
         if department and department != '':
-            query['department'] = department
+            # Map department code to full name for filtering
+            department_map = {
+                'amd': "Apostolic Men's Department (AMD)",
+                'AMD': "Apostolic Men's Department (AMD)",
+                'lmd': 'Ladies Ministries Department (LMD)',
+                'LMD': 'Ladies Ministries Department (LMD)',
+                'ymd': 'Youth Ministries Department (YMD)',
+                'YMD': 'Youth Ministries Department (YMD)'
+            }
+            mapped_department = department_map.get(department, department)
+            query['department'] = mapped_department
         
         if date_from or date_to:
             date_query = {}

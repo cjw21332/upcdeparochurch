@@ -224,12 +224,18 @@ const AdminDashboard: React.FC = () => {
     if (!departmentCode) return '—';
     
     const departmentMap: { [key: string]: string } = {
+      'amd': 'Apostolic Men\'s Department (AMD)',
       'AMD': 'Apostolic Men\'s Department (AMD)',
+      'lmd': 'Ladies Ministries Department (LMD)',
       'LMD': 'Ladies Ministries Department (LMD)',
-      'YMD': 'Youth Ministries Department (YMD)'
+      'ymd': 'Youth Ministries Department (YMD)',
+      'YMD': 'Youth Ministries Department (YMD)',
+      'Apostolic Men\'s Department (AMD)': 'Apostolic Men\'s Department (AMD)',
+      'Ladies Ministries Department (LMD)': 'Ladies Ministries Department (LMD)',
+      'Youth Ministries Department (YMD)': 'Youth Ministries Department (YMD)'
     };
     
-    return departmentMap[departmentCode] || '—';
+    return departmentMap[departmentCode] || departmentCode || '—';
   };
 
   if (!isAuthenticated) {
