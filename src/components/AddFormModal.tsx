@@ -533,15 +533,24 @@ const AddFormModal: React.FC<AddFormModalProps> = ({ isOpen, onClose, onSuccess 
                 <label className="block text-sm font-medium text-gray-700 mb-3">
                   Department <span className="text-xs text-gray-500"></span>
                 </label>
-                <input
-                  type="text"
-                  placeholder="Enter department (e.g., AMD, LMD, YMD)"
+                <select
                   value={formData.department}
                   onChange={(e) => handleInputChange('department', e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base ${
+                  className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-sm sm:text-base appearance-none cursor-pointer ${
                     errors.department ? 'border-red-500' : 'border-gray-300'
                   }`}
-                />
+                  style={{
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 9L1 4h10z'/%3E%3C/svg%3E")`,
+                    backgroundRepeat: 'no-repeat',
+                    backgroundPosition: 'right 0.75rem center',
+                    paddingRight: '2.5rem'
+                  }}
+                >
+                  <option value="">Select a department</option>
+                  <option value="amd">Apostolic Men's Department (AMD)</option>
+                  <option value="lmd">Ladies Ministries Department (LMD)</option>
+                  <option value="ymd">Youth Ministries Department (YMD)</option>
+                </select>
                 {errors.department && <p className="text-red-500 text-xs mt-1">{errors.department}</p>}
               </div>
             </div>

@@ -79,6 +79,7 @@ def get_submissions():
         limit = int(request.args.get('limit', 10))
         search = request.args.get('search', '')
         guest_status = request.args.get('guestStatus', '')
+        department = request.args.get('department', '')
         date_from = request.args.get('dateFrom', '')
         date_to = request.args.get('dateTo', '')
         
@@ -95,6 +96,9 @@ def get_submissions():
         
         if guest_status and guest_status != 'All':
             query['guestStatus'] = guest_status
+        
+        if department and department != '':
+            query['department'] = department
         
         if date_from or date_to:
             date_query = {}
@@ -147,6 +151,59 @@ def get_submission(submission_id):
         return jsonify({
             'status': 'error',
             'message': 'Failed to fetch submission',
+            'error': str(e)
+        }), 500
+
+@api.route('/submissions/<submission_id>', methods=['PUT'])
+def update_submission(submission_id):
+    """Update submission"""
+    try:
+        form_data = request.get_json()
+        
+        if not form_data:
+            return jsonify({
+                'status': 'error',
+                'message': 'No data provided'
+            }), 400
+        
+        # Map the frontend field names to backend field names
+        update_data = {
+            'surname': form_data.get('surname'),
+            'firstName': form_data.get('firstName'),
+            'middleName': form_data.get('middleName'),
+            'suffix': form_data.get('suffix'),
+            'phone': form_data.get('contactNumber'),
+            'email': form_data.get('email'),
+            'address': form_data.get('address'),
+            'birthdate': form_data.get('birthdate'),
+            'dateOfBaptism': form_data.get('dateOfBaptism'),
+            'guestStatus': form_model._map_guest_status(form_data.get('attendeesStatus', '')),
+            'infoRequested': form_model._process_interests(form_data.get('interests', {})),
+            'department': form_model._map_department(form_data.get('department', '')),
+            'prayerRequest': form_data.get('prayerRequest', '')
+        }
+        
+        success = form_model.update(submission_id, update_data)
+        
+        if success:
+            logger.info(f"Submission updated successfully with ID: {submission_id}")
+            return jsonify({
+                'status': 'success',
+                'message': 'Submission updated successfully',
+                'id': submission_id,
+                'timestamp': datetime.utcnow().isoformat()
+            })
+        else:
+            return jsonify({
+                'status': 'error',
+                'message': 'Submission not found'
+            }), 404
+            
+    except Exception as e:
+        logger.error(f"Error in update_submission: {str(e)}")
+        return jsonify({
+            'status': 'error',
+            'message': 'Failed to update submission',
             'error': str(e)
         }), 500
 

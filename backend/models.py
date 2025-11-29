@@ -21,6 +21,7 @@ class FormSubmission:
             'birthdate': data['birthdate'],
             'date': data['date'],
             'infoRequested': self._process_interests(data.get('interests', {})),
+            'department': self._map_department(data.get('department', '')),
             'prayerRequest': data.get('prayerRequest', ''),
             'submittedAt': datetime.utcnow(),
             'status': 'active'
@@ -149,3 +150,12 @@ class FormSubmission:
             selected_interests.append('Baptism & Counseling')
         
         return selected_interests
+    
+    def _map_department(self, department):
+        """Map department code to readable format"""
+        department_map = {
+            'amd': "Apostolic Men's Department (AMD)",
+            'lmd': 'Ladies Ministries Department (LMD)',
+            'ymd': 'Youth Ministries Department (YMD)'
+        }
+        return department_map.get(department, '')
