@@ -1,8 +1,9 @@
 // API service for communicating with the backend
 // Production API URL - UPDATED WITH CORRECT RENDER URL
-const API_BASE_URL = import.meta.env.PROD 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD
   ? 'https://upc-deparo-backend.onrender.com/api'
-  : 'http://localhost:5000/api';
+  : 'http://localhost:5000/api');
+const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 
 export interface ApiResponse<T = any> {
   status: 'success' | 'error';
@@ -89,6 +90,7 @@ class ApiService {
   async getSubmissions(params?: {
     page?: number;
     limit?: number;
+    sort?: 'newest' | 'oldest' | 'a-z' | 'z-a';
     search?: string;
     guestStatus?: string;
     department?: string;
@@ -145,13 +147,9 @@ class ApiService {
 
   async healthCheck(): Promise<ApiResponse> {
     try {
-      const baseUrl = import.meta.env.PROD 
-        ? 'https://upc-deparo-backend.onrender.com'
-        : 'http://localhost:5000';
+      console.log(`🏥 Health check URL: ${API_ROOT_URL}/`);
       
-      console.log(`🏥 Health check URL: ${baseUrl}/`);
-      
-      const response = await fetch(`${baseUrl}/`);
+      const response = await fetch(`${API_ROOT_URL}/`);
       const data = await response.json();
       
       console.log('🏥 Health check response:', data);

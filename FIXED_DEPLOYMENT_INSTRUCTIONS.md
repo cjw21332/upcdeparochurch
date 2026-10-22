@@ -29,7 +29,7 @@ The error logs showed SSL handshake failures between Render and MongoDB Atlas. T
 3. Go to "Settings" → "Environment"
 4. Make sure these environment variables are set:
    ```
-   MONGODB_URI=mongodb+srv://waletcharlesjames3:1flMCvCshwfRLv8F@cluster0.iwir26l.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
+   MONGODB_URI=
    DATABASE_NAME=upc_deparo_church
    COLLECTION_NAME=form_submissions
    DEBUG=False

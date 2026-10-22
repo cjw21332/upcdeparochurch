@@ -110,6 +110,7 @@ const AdminDashboard: React.FC = () => {
       const allSubmissionsResponse = await apiService.getSubmissions({
         page: 1,
         limit: 10000, // Large number to fetch all active submissions
+        sort: sortOrder,
         search: searchTerm,
         guestStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
         department: departmentFilter === 'all' ? '' : departmentFilter,
@@ -133,6 +134,7 @@ const AdminDashboard: React.FC = () => {
       const submissionsResponse = await apiService.getSubmissions({
         page: currentPage,
         limit: itemsPerPage,
+        sort: sortOrder,
         search: searchTerm,
         guestStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
         department: departmentFilter === 'all' ? '' : departmentFilter,
@@ -145,9 +147,6 @@ const AdminDashboard: React.FC = () => {
         
         // Apply date range and info requested filters
         data = filterSubmissionsByDateAndInfo(data);
-        
-        // Apply sorting
-        data = sortSubmissions(data);
         
         setSubmissions(data);
         setTotalPages(submissionsResponse.pagination?.pages || 1);
@@ -163,31 +162,6 @@ const AdminDashboard: React.FC = () => {
       console.error('Error loading data:', error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  // Sort submissions based on sortOrder
-  const sortSubmissions = (data: FormSubmission[]) => {
-    const sorted = [...data];
-    switch (sortOrder) {
-      case 'newest':
-        return sorted.sort((a, b) => new Date(b.dateOfSubmission || 0).getTime() - new Date(a.dateOfSubmission || 0).getTime());
-      case 'oldest':
-        return sorted.sort((a, b) => new Date(a.dateOfSubmission || 0).getTime() - new Date(b.dateOfSubmission || 0).getTime());
-      case 'a-z':
-        return sorted.sort((a, b) => {
-          const aName = `${a.surname} ${a.firstName} ${a.middleName}`.toLowerCase();
-          const bName = `${b.surname} ${b.firstName} ${b.middleName}`.toLowerCase();
-          return aName.localeCompare(bName);
-        });
-      case 'z-a':
-        return sorted.sort((a, b) => {
-          const aName = `${a.surname} ${a.firstName} ${a.middleName}`.toLowerCase();
-          const bName = `${b.surname} ${b.firstName} ${b.middleName}`.toLowerCase();
-          return bName.localeCompare(aName);
-        });
-      default:
-        return sorted;
     }
   };
 
@@ -493,7 +467,10 @@ const AdminDashboard: React.FC = () => {
             <div className="relative flex-shrink-0">
               <select
                 value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest' | 'a-z' | 'z-a')}
+                onChange={(e) => {
+                  setSortOrder(e.target.value as 'newest' | 'oldest' | 'a-z' | 'z-a');
+                  setCurrentPage(1);
+                }}
                 className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
               >
                 <option value="newest">Newest First</option>

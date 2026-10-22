@@ -1,14 +1,18 @@
 import os
+from pathlib import Path
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from pymongo.mongo_client import MongoClient
 from pymongo.server_api import ServerApi
+from dotenv import load_dotenv
 from datetime import datetime, timezone
 import logging
 import time
 from bson import ObjectId
 import json
 import certifi
+
+load_dotenv(Path(__file__).resolve().with_name('.env'))
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -21,7 +25,7 @@ cors_origins = os.getenv('CORS_ORIGINS', 'https://upcdeparochurch.netlify.app,ht
 CORS(app, origins=cors_origins, supports_credentials=True)
 
 # MongoDB Atlas connection - using environment variable for production
-MONGODB_URI = os.getenv('MONGODB_URI', 'mongodb+srv://waletcharlesjames3:1flMCvCshwfRLv8F@cluster0.iwir26l.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0')
+MONGODB_URI = os.getenv('MONGODB_URI', '')
 DATABASE_NAME = os.getenv('DATABASE_NAME', 'upc_deparo_church')
 COLLECTION_NAME = os.getenv('COLLECTION_NAME', 'form_submissions')
 
@@ -302,6 +306,9 @@ def get_submissions():
         # Get query parameters for filtering - Updated parameter name
         page = int(request.args.get('page', 1))
         limit = int(request.args.get('limit', 10))
+        sort_order = request.args.get('sort', 'newest')
+        if sort_order not in ('newest', 'oldest', 'a-z', 'z-a'):
+            return jsonify({'status': 'error', 'message': 'Invalid sort order'}), 400
         search = request.args.get('search', '')
         attendees_status = request.args.get('attendeesStatus', '')
         department = request.args.get('department', '')
@@ -346,11 +353,27 @@ def get_submissions():
         total_count = submissions_collection.count_documents(query)
         logger.info(f"Total documents matching query: {total_count}")
         
-        # Get submissions with pagination, sorted by submittedAt for proper chronological order
-        submissions = list(submissions_collection.find(query)
-                          .sort('submittedAt', -1)  # Sort by submission time (newest first by default)
-                          .skip(skip)
-                          .limit(limit))
+        # Sort the entire result before pagination; form dates use MM/DD/YYYY.
+        direction = -1 if sort_order in ('newest', 'z-a') else 1
+        sort_fields = ({'surname': direction, 'firstName': direction, '_id': direction}
+                       if sort_order in ('a-z', 'z-a') else
+                       {'_sortDate': direction, 'submittedAt': direction, '_id': direction})
+        submissions = list(submissions_collection.aggregate([
+            {'$match': query},
+            {'$addFields': {'_sortDate': {'$dateFromString': {
+                'dateString': '$dateOfSubmission',
+                'format': '%m/%d/%Y',
+                'onError': {'$convert': {
+                    'input': '$dateOfSubmission', 'to': 'date',
+                    'onError': '$submittedAt', 'onNull': '$submittedAt'
+                }},
+                'onNull': '$submittedAt'
+            }}}},
+            {'$sort': sort_fields},
+            {'$skip': skip},
+            {'$limit': limit},
+            {'$project': {'_sortDate': 0}}
+        ], collation={'locale': 'en', 'strength': 2}))
         
         # Convert ObjectId to string for JSON serialization
         for submission in submissions:

@@ -6,7 +6,7 @@ load_dotenv()
 
 class Config:
     # MongoDB Configuration
-    MONGODB_URI = os.getenv('MONGODB_URI', 'mongodb+srv://waletcharlesjames3:1flMCvCshwfRLv8F@cluster0.iwir26l.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0')
+    MONGODB_URI = os.getenv('MONGODB_URI', '')
     DATABASE_NAME = os.getenv('DATABASE_NAME', 'upc_deparo_church')
     COLLECTION_NAME = os.getenv('COLLECTION_NAME', 'form_submissions')
     

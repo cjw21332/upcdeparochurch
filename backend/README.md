@@ -15,7 +15,7 @@ This is the backend API for the UPC Deparo Church form submission system. It's b
 ## Prerequisites
 
 - Python 3.8 or higher
-- MongoDB Atlas account (already configured)
+- MongoDB Atlas account and connection string
 - pip (Python package installer)
 
 ## Installation
@@ -32,10 +32,10 @@ pip install -r requirements.txt
 
 ## Configuration
 
-The backend is pre-configured to connect to your MongoDB Atlas cluster:
+The backend reads its local configuration from `backend/.env`. The MongoDB URI is intentionally blank; set it before using database-backed endpoints:
 - **Database**: `upc_deparo_church`
 - **Collection**: `form_submissions`
-- **Connection String**: Already configured in the code
+- **Connection String**: Set `MONGODB_URI` in `backend/.env`
 
 ## Running the Server
 
@@ -92,13 +92,14 @@ Form submissions are stored with the following structure:
 
 ## Environment Variables
 
-Create a `.env` file with:
+Create `backend/.env` with:
 ```
-MONGODB_URI=mongodb+srv://waletcharlesjames3:1flMCvCshwfRLv8F@cluster0.iwir26l.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
+MONGODB_URI=
 DATABASE_NAME=upc_deparo_church
 COLLECTION_NAME=form_submissions
 DEBUG=True
 PORT=5000
+CORS_ORIGINS=https://upcdeparochurch.netlify.app,http://localhost:3000,http://localhost:5173
 ```
 
 ## Error Handling

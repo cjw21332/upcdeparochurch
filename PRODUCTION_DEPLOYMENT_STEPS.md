@@ -30,7 +30,7 @@
 In the Render dashboard, go to Environment tab and add:
 
 ```
-MONGODB_URI=mongodb+srv://waletcharlesjames3:1flMCvCshwfRLv8F@cluster0.iwir26l.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
+MONGODB_URI=
 DATABASE_NAME=upc_deparo_church
 COLLECTION_NAME=form_submissions
 DEBUG=False
