@@ -2,6 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+.public-form-page {
+  position: relative;
+  isolation: isolate;
+  background-color: #172525;
+}
+
+.public-form-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(10, 25, 25, 0.3), rgba(10, 25, 25, 0.3)), url('/worship-background.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
 /* Custom scrollbar styles */
 @layer utilities {
   .scrollbar-thin {
