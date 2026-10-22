@@ -33,12 +33,16 @@ class SubmissionSortingTests(unittest.TestCase):
                     response = self.route()
                     self.assertEqual(response['pagination']['total'], 37)
                     pipeline = self.collection.aggregate.call_args.args[0]
-                    expected = ({'surname': direction, 'firstName': direction, '_id': direction}
+                    expected = ({'_sortSurname': direction, '_sortFirstName': direction, '_id': direction}
                                 if order in ('a-z', 'z-a') else
                                 {'_sortDate': direction, 'submittedAt': direction, '_id': direction})
                     self.assertEqual(pipeline[2], {'$sort': expected})
                     self.assertEqual(pipeline[3], {'$skip': (page - 1) * 10})
                     self.assertEqual(pipeline[4], {'$limit': 10})
+                    for field in ('Surname', 'FirstName'):
+                        original = field[0].lower() + field[1:]
+                        self.assertEqual(pipeline[1]['$addFields']['_sort' + field],
+                                         {'$trim': {'input': {'$ifNull': ['$' + original, '']}}})
                     date = pipeline[1]['$addFields']['_sortDate']['$dateFromString']
                     self.assertEqual(date['dateString'], '$dateOfSubmission')
                     self.assertEqual(date['format'], '%m/%d/%Y')

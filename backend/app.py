@@ -355,12 +355,15 @@ def get_submissions():
         
         # Sort the entire result before pagination; form dates use MM/DD/YYYY.
         direction = -1 if sort_order in ('newest', 'z-a') else 1
-        sort_fields = ({'surname': direction, 'firstName': direction, '_id': direction}
+        sort_fields = ({'_sortSurname': direction, '_sortFirstName': direction, '_id': direction}
                        if sort_order in ('a-z', 'z-a') else
                        {'_sortDate': direction, 'submittedAt': direction, '_id': direction})
         submissions = list(submissions_collection.aggregate([
             {'$match': query},
-            {'$addFields': {'_sortDate': {'$dateFromString': {
+            {'$addFields': {
+                '_sortSurname': {'$trim': {'input': {'$ifNull': ['$surname', '']}}},
+                '_sortFirstName': {'$trim': {'input': {'$ifNull': ['$firstName', '']}}},
+                '_sortDate': {'$dateFromString': {
                 'dateString': '$dateOfSubmission',
                 'format': '%m/%d/%Y',
                 'onError': {'$convert': {
@@ -372,7 +375,7 @@ def get_submissions():
             {'$sort': sort_fields},
             {'$skip': skip},
             {'$limit': limit},
-            {'$project': {'_sortDate': 0}}
+            {'$project': {'_sortDate': 0, '_sortSurname': 0, '_sortFirstName': 0}}
         ], collation={'locale': 'en', 'strength': 2}))
         
         # Convert ObjectId to string for JSON serialization
