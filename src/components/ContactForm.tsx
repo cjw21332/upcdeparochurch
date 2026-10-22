@@ -204,7 +204,7 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
         style={{
           backgroundImage: "url('/worship-background.webp')",
           backgroundSize: 'cover',
-          backgroundPosition: 'center',
+          backgroundPosition: 'center 20%',
           backgroundRepeat: 'no-repeat',
           minHeight: '180px'
         }}
