@@ -59,6 +59,32 @@ class SubmissionSortingTests(unittest.TestCase):
         self.assertEqual(self.route()[1], 400)
         self.collection.aggregate.assert_not_called()
 
+    def test_department_filter_applies_to_count_and_every_sorted_page(self):
+        labels = {'amd': "apostolic men's department (amd)",
+                  'lmd': 'ladies ministries department (lmd)',
+                  'ymd': 'youth ministries department (ymd)'}
+        for code, label in labels.items():
+            for page in (1, 2):
+                for order in ('a-z', 'z-a', 'newest', 'oldest'):
+                    with self.subTest(department=code, page=page, order=order):
+                        self.request.args = {'department': ' ' + code.upper() + ' ',
+                                             'page': str(page), 'sort': order}
+                        self.route()
+                        pipeline = self.collection.aggregate.call_args.args[0]
+                        query = pipeline[0]['$match']
+                        self.assertEqual(query['$expr'], {'$in': [
+                            {'$toLower': {'$trim': {'input': {'$ifNull': ['$department', '']}}}},
+                            [code, label]]})
+                        self.collection.count_documents.assert_called_with(query)
+                        self.assertEqual(pipeline[3], {'$skip': (page - 1) * 10})
+
+    def test_all_departments_does_not_restrict_query(self):
+        for value in ('', 'all'):
+            self.request.args = {'department': value}
+            self.route()
+            query = self.collection.aggregate.call_args.args[0][0]['$match']
+            self.assertEqual(query, {'status': 'active'})
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Users, 
   UserCheck, 
@@ -62,6 +62,7 @@ const AdminDashboard: React.FC = () => {
     prayerRequests: 0,
   });
   const [loading, setLoading] = useState(false);
+  const latestLoad = useRef(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [attendeesStatusFilter, setAttendeesStatusFilter] = useState('All');
   const [departmentFilter, setDepartmentFilter] = useState('all');
@@ -128,6 +129,7 @@ const AdminDashboard: React.FC = () => {
 
   // Load data
   const loadData = async () => {
+    const requestId = ++latestLoad.current;
     setLoading(true);
     try {
       // Load submissions with filters for display
@@ -139,6 +141,7 @@ const AdminDashboard: React.FC = () => {
         guestStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
         department: departmentFilter === 'all' ? '' : departmentFilter,
       });
+      if (requestId !== latestLoad.current) return;
       
       console.log('📊 Department filter sent:', departmentFilter === 'all' ? '' : departmentFilter);
 
@@ -155,13 +158,14 @@ const AdminDashboard: React.FC = () => {
 
       // Load stats
       const statsResponse = await apiService.getStats();
+      if (requestId !== latestLoad.current) return;
       if (statsResponse.status === 'success') {
         setStats(statsResponse.data);
       }
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
-      setLoading(false);
+      if (requestId === latestLoad.current) setLoading(false);
     }
   };
 
@@ -213,7 +217,7 @@ const AdminDashboard: React.FC = () => {
     if (!isAuthenticated) return;
     setCurrentPage(1);
     loadData();
-  }, [attendeesStatusFilter, departmentFilter, fromDate, toDate, selectedInfoRequested]);
+  }, [attendeesStatusFilter, fromDate, toDate, selectedInfoRequested]);
 
   const handleExportCSV = async () => {
     try {
@@ -485,7 +489,10 @@ const AdminDashboard: React.FC = () => {
             <div className="relative flex-shrink-0">
               <select
                 value={departmentFilter}
-                onChange={(e) => setDepartmentFilter(e.target.value)}
+                onChange={(e) => {
+                  setDepartmentFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
               >
                 <option value="all">Select a department</option>

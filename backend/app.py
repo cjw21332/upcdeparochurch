@@ -311,7 +311,7 @@ def get_submissions():
             return jsonify({'status': 'error', 'message': 'Invalid sort order'}), 400
         search = request.args.get('search', '')
         attendees_status = request.args.get('attendeesStatus', '')
-        department = request.args.get('department', '')
+        department = request.args.get('department', '').strip().lower()
         date_from = request.args.get('dateFrom', '')
         date_to = request.args.get('dateTo', '')
         
@@ -335,7 +335,16 @@ def get_submissions():
         
         # Add department filter
         if department and department != 'all':
-            query['department'] = department
+            department_labels = {
+                'amd': "apostolic men's department (amd)",
+                'lmd': 'ladies ministries department (lmd)',
+                'ymd': 'youth ministries department (ymd)'
+            }
+            # Older records may store the full label instead of the form's code.
+            query['$expr'] = {'$in': [
+                {'$toLower': {'$trim': {'input': {'$ifNull': ['$department', '']}}}},
+                [department, department_labels.get(department, department)]
+            ]}
         
         # Add date range filter - Updated to use dateOfSubmission
         if date_from or date_to:
