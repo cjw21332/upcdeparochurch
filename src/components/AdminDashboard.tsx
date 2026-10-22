@@ -18,6 +18,7 @@ import {
   Eye
 } from 'lucide-react';
 import { apiService } from '../services/api';
+import { createExportFile } from '../utils/exportSubmissions';
 import PasswordModal from './PasswordModal';
 import AddFormModal from './AddFormModal';
 import EditFormModal from './EditFormModal';
@@ -63,6 +64,7 @@ const AdminDashboard: React.FC = () => {
   });
   const [loading, setLoading] = useState(false);
   const latestLoad = useRef(0);
+  const [exporting, setExporting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [attendeesStatusFilter, setAttendeesStatusFilter] = useState('All');
   const [departmentFilter, setDepartmentFilter] = useState('all');
@@ -219,61 +221,46 @@ const AdminDashboard: React.FC = () => {
     loadData();
   }, [attendeesStatusFilter, fromDate, toDate, selectedInfoRequested]);
 
-  const handleExportCSV = async () => {
+  const handleExport = async (format: 'pdf' | 'xlsx') => {
+    if (exporting) return;
+    setExporting(true);
     try {
-      // Fetch all submissions for export
-      const allData = await loadAllSubmissions();
+      const allData: FormSubmission[] = [];
+      let page = 1;
+      let pages = 1;
+      do {
+        const response = await apiService.getSubmissions({
+          page, limit: 1000, sort: 'a-z', search: searchTerm,
+          attendeesStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
+          department: departmentFilter === 'all' ? '' : departmentFilter
+        });
+        if (response.status !== 'success') throw new Error(response.message || 'Unable to load records');
+        allData.push(...(response.data || []));
+        pages = response.pagination?.pages || 1;
+        page++;
+      } while (page <= pages);
+      const data = filterSubmissionsByDateAndInfo(allData);
       
-      if (allData.length === 0) {
+      if (data.length === 0) {
         alert('No data to export');
         return;
       }
 
-      const headers = [
-        'Name',
-        'Phone',
-        'Email', 
-        'Address',
-        'Birthdate',
-        'Date of Baptism',
-        'Attendees Status',
-        'Department',
-        'Info Requested',
-        'Prayer Request',
-        'Date of Submission',
-        'Submitted At'
-      ];
-
-      const csvContent = [
-        headers.join(','),
-        ...allData.map(submission => [
-          `"${submission.name}"`,
-          `"${submission.phone}"`,
-          `"${submission.email}"`,
-          `"${submission.address}"`,
-          `"${submission.birthdate}"`,
-          `"${submission.dateOfBaptism || ''}"`,
-          `"${submission.attendeesStatus}"`,
-          `"${getDepartmentLabel(submission.department)}"`,
-          `"${submission.infoRequested.join(', ')}"`,
-          `"${submission.prayerRequest.replace(/"/g, '""')}"`,
-          `"${submission.dateOfSubmission}"`,
-          `"${submission.submittedAt ? new Date(submission.submittedAt).toLocaleString() : ''}"`
-        ].join(','))
-      ].join('\n');
-
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const blob = await createExportFile(data, format);
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       link.setAttribute('href', url);
-      link.setAttribute('download', `upc-deparo-submissions-${new Date().toISOString().split('T')[0]}.csv`);
+      link.setAttribute('download', `upc-deparo-submissions-${new Date().toISOString().split('T')[0]}.${format}`);
       link.style.visibility = 'hidden';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      console.error('Error exporting CSV:', error);
-      alert('Failed to export CSV');
+      console.error('Error exporting records:', error);
+      alert('Export failed. Please try again.');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -503,14 +490,30 @@ const AdminDashboard: React.FC = () => {
               <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
             </div>
 
-            {/* Export Button - Maximize left space */}
-            <button
-              onClick={handleExportCSV}
-              className="w-full lg:flex-1 inline-flex items-center justify-center px-6 py-2 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors duration-200 whitespace-nowrap"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Export CSV
-            </button>
+            <details className="relative w-full lg:flex-1" onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.currentTarget.open = false;
+                e.currentTarget.querySelector('summary')?.focus();
+              }
+            }}>
+              <summary className="list-none flex items-center justify-center gap-2 px-6 py-2 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+                <Download className="w-4 h-4" aria-hidden="true" />
+                {exporting ? 'Exporting…' : 'Export'}
+                <ChevronDown className="w-4 h-4" aria-hidden="true" />
+              </summary>
+              <div className="absolute right-0 top-full mt-2 z-20 w-full min-w-48 rounded-lg border border-gray-200 bg-white shadow-lg p-1" aria-busy={exporting}>
+                {([['pdf', 'PDF (.pdf)'], ['xlsx', 'Excel (.xlsx)']] as const).map(([format, label]) => (
+                  <button key={format} type="button" disabled={exporting}
+                    onClick={(e) => {
+                      e.currentTarget.closest('details')?.removeAttribute('open');
+                      handleExport(format);
+                    }}
+                    className="block w-full rounded-md px-4 py-2 text-left text-sm text-gray-800 hover:bg-teal-50 focus-visible:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 disabled:opacity-50">
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </details>
           </div>
 
           {/* Third Row: Filter by Information Requested + Action Buttons */}

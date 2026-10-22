@@ -93,6 +93,7 @@ class ApiService {
     sort?: 'newest' | 'oldest' | 'a-z' | 'z-a';
     search?: string;
     guestStatus?: string;
+    attendeesStatus?: string;
     department?: string;
     dateFrom?: string;
     dateTo?: string;
