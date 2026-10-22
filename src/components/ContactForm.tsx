@@ -198,11 +198,11 @@ const ContactForm = forwardRef<ContactFormRef, ContactFormProps>(({ onSubmit }, 
 
   return (
     <div className="w-full max-w-md mx-auto">
-      {/* Header with Pexels background image */}
+      {/* Header background */}
       <div 
         className="relative rounded-t-lg p-6 sm:p-8 text-center overflow-hidden border-2 border-teal-500"
         style={{
-          backgroundImage: 'url(https://images.pexels.com/photos/1587927/pexels-photo-1587927.jpeg?auto=compress&cs=tinysrgb&w=800)',
+          backgroundImage: "url('/worship-background.webp')",
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',

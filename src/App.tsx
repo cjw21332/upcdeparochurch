@@ -79,7 +79,7 @@ function App() {
   };
 
   const PublicForm = () => (
-    <div className="public-form-page min-h-screen">
+    <div className="min-h-screen bg-white">
       {/* Main Content */}
       <div className="container mx-auto px-4 py-8">
         <ContactForm ref={formRef} onSubmit={handleFormSubmit} />
