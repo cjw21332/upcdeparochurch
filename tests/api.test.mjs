@@ -17,6 +17,7 @@ test('only a successful server login authorizes subsequent admin requests', asyn
     return Response.json({ status: 'success', data: { token: 'server-token', expiresIn: 3600 } });
   });
   await apiService.login('password');
+  assert.ok(apiService.sessionExpiresAt > Date.now());
   await apiService.getSubmissions({ attendeesStatus: 'Regular Attender', page: 2 });
   assert.deepEqual(JSON.parse(requests[0].body), { password: 'password' });
   assert.equal(requests[0].headers.Authorization, undefined);
@@ -24,6 +25,7 @@ test('only a successful server login authorizes subsequent admin requests', asyn
   assert.match(requests[1].url, /attendeesStatus=Regular\+Attender/);
   assert.equal(requests[1].cache, 'no-store');
   apiService.logout();
+  assert.equal(apiService.sessionExpiresAt, 0);
   await apiService.getStats();
   assert.equal(requests[2].headers.Authorization, undefined);
 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
   Users, 
   UserCheck, 
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { apiService } from '../services/api';
 import { createExportFile } from '../utils/exportSubmissions';
+import { type Attendee as FormSubmission, loadSnapshot, readSnapshot, saveSnapshot, clearSnapshot, snapshotLifetime, attendeeStatus, selectAttendees } from '../utils/attendeeSnapshot';
 import PasswordModal from './PasswordModal';
 import AddFormModal from './AddFormModal';
 import EditFormModal from './EditFormModal';
@@ -24,45 +25,15 @@ import DeleteModal from './DeleteModal';
 import AdminSuccessModal, { SuccessType } from './AdminSuccessModal';
 import PrayerRequestModal from './PrayerRequestModal';
 
-interface FormSubmission {
-  id: string;
-  name: string;
-  surname: string;
-  firstName: string;
-  middleName: string;
-  suffix: string;
-  phone: string;
-  email: string;
-  address: string;
-  attendeesStatus: '1st Time Guest' | 'Regular Attender';
-  birthdate: string;
-  dateOfBaptism?: string;
-  dateOfSubmission: string;
-  infoRequested: string[];
-  prayerRequest: string;
-  submittedAt?: string;
-  department?: string;
-}
-
-interface Stats {
-  totalSubmissions: number;
-  firstTimeGuests: number;
-  regularAttenders: number;
-  prayerRequests: number;
-}
-
 const AdminDashboard: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [submissions, setSubmissions] = useState<FormSubmission[]>([]);
-  const [stats, setStats] = useState<Stats>({
-    totalSubmissions: 0,
-    firstTimeGuests: 0,
-    regularAttenders: 0,
-    prayerRequests: 0,
-  });
+  const [records, setRecords] = useState<FormSubmission[]>([]);
+  const [savedAt, setSavedAt] = useState(0);
+  const [cacheWarning, setCacheWarning] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const latestLoad = useRef(0);
+  const loadInProgress = useRef(false);
   const [exporting, setExporting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [attendeesStatusFilter, setAttendeesStatusFilter] = useState('All');
@@ -72,8 +43,6 @@ const AdminDashboard: React.FC = () => {
   const [toDate, setToDate] = useState('');
   const [selectedInfoRequested, setSelectedInfoRequested] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalSubmissions, setTotalSubmissions] = useState(0);
   const [isConnected, setIsConnected] = useState<boolean | null>(null);
   const [connectionChecking, setConnectionChecking] = useState(false);
   
@@ -107,97 +76,96 @@ const AdminDashboard: React.FC = () => {
     }
   };
 
-  // Load all active submissions (no pagination)
-  const loadAllSubmissions = async () => {
-    try {
-      const records: FormSubmission[] = [];
-      let page = 1;
-      let pages = 1;
-      do {
-        const response = await apiService.getSubmissions({
-        page,
-        limit: 1000,
-        sort: sortOrder,
-        search: searchTerm,
-        attendeesStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
-        department: departmentFilter === 'all' ? '' : departmentFilter,
-        dateFrom: fromDate, dateTo: toDate, infoRequested: selectedInfoRequested.join('|'),
-      });
+  const filteredRecords = useMemo(() => selectAttendees(records, {
+    search: searchTerm, status: attendeesStatusFilter, department: departmentFilter,
+    from: fromDate, to: toDate, info: selectedInfoRequested, sort: sortOrder,
+  }), [records, searchTerm, attendeesStatusFilter, departmentFilter, fromDate, toDate, selectedInfoRequested, sortOrder]);
+  const totalSubmissions = filteredRecords.length;
+  const totalPages = Math.max(1, Math.ceil(totalSubmissions / itemsPerPage));
+  const visiblePage = Math.min(currentPage, totalPages);
+  const submissions = filteredRecords.slice((visiblePage - 1) * itemsPerPage, visiblePage * itemsPerPage);
+  const stats = useMemo(() => ({
+    totalSubmissions: records.length,
+    firstTimeGuests: records.filter(row => attendeeStatus(row.attendeesStatus) === '1st Time Guest').length,
+    regularAttenders: records.filter(row => attendeeStatus(row.attendeesStatus) === 'Regular Attender').length,
+    prayerRequests: records.filter(row => row.prayerRequest?.trim()).length,
+  }), [records]);
 
-        if (response.status !== 'success') throw new Error(response.message || 'Unable to load records');
-        records.push(...(response.data || []));
-        pages = response.pagination?.pages || 1;
-        page++;
-      } while (page <= pages);
-      return records;
-    } catch (error) {
-      console.error('Error loading all submissions:', error);
-      return [];
-    }
-  };
-
-  // Load data
   const loadData = useCallback(async () => {
     const requestId = ++latestLoad.current;
+    loadInProgress.current = true;
     setLoading(true);
     setLoadError('');
     try {
-      // Load submissions with filters for display
-      const [submissionsResponse, statsResponse] = await Promise.all([apiService.getSubmissions({
-        page: currentPage,
-        limit: itemsPerPage,
-        sort: sortOrder,
-        search: searchTerm,
-        attendeesStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
-        department: departmentFilter === 'all' ? '' : departmentFilter,
-        dateFrom: fromDate, dateTo: toDate, infoRequested: selectedInfoRequested.join('|'),
-      }), apiService.getStats()]);
+      const data = await loadSnapshot(page => {
+        if (requestId !== latestLoad.current) throw new Error('Loading cancelled.');
+        return apiService.getSubmissions({ page, limit: 1000, sort: 'oldest' });
+      });
       if (requestId !== latestLoad.current) return;
-      
-      console.log('📊 Department filter sent:', departmentFilter === 'all' ? '' : departmentFilter);
-
-      if (submissionsResponse.status === 'success') {
-        setSubmissions(submissionsResponse.data || []);
-        setTotalPages(submissionsResponse.pagination?.pages || 1);
-        setTotalSubmissions(submissionsResponse.pagination?.total || 0);
-      }
-
-      if (submissionsResponse.status !== 'success') {
-        setSubmissions([]);
-        setLoadError(submissionsResponse.message || 'Unable to load records');
-      }
-      if (statsResponse.status === 'success') {
-        setStats(statsResponse.data);
-      }
+      const now = Date.now();
+      setRecords(data);
+      setSavedAt(now);
+      setCacheWarning(saveSnapshot(data, now) ? '' : 'Browser storage unavailable or full. Records remain available in this tab.');
     } catch (error) {
-      console.error('Error loading data:', error);
+      if (requestId === latestLoad.current) setLoadError(error instanceof Error ? error.message : 'Unable to refresh records.');
     } finally {
-      if (requestId === latestLoad.current) setLoading(false);
+      if (requestId === latestLoad.current) {
+        loadInProgress.current = false;
+        setLoading(false);
+      }
     }
-  }, [currentPage, sortOrder, searchTerm, attendeesStatusFilter, departmentFilter, fromDate, toDate, selectedInfoRequested]);
+  }, []);
 
-  // One connection check per sign-in, rather than on every filter change.
-  useEffect(() => {
-    if (isAuthenticated) checkConnection();
-  }, [isAuthenticated]);
-
-  // Coalesce rapid filter changes and ignore responses for the previous filters.
   useEffect(() => {
     if (!isAuthenticated) return;
-    const timer = setTimeout(() => loadData(), 250);
+    const cached = readSnapshot();
+    if (cached) { setRecords(cached.records); setSavedAt(cached.savedAt); }
+    checkConnection();
+    void loadData();
+    const refresh = setInterval(() => { if (!document.hidden && !loadInProgress.current) void loadData(); }, 60000);
+    const expiry = setTimeout(() => {
+      apiService.logout();
+      window.dispatchEvent(new Event('admin-session-expired'));
+    }, Math.max(0, apiService.sessionExpiresAt - Date.now()));
     return () => {
-      clearTimeout(timer);
-      // This counter cancels pending data loads; it is not a DOM node ref.
+      clearInterval(refresh);
+      clearTimeout(expiry);
+      // This counter cancels pending loads after sign-out or unmount.
       // eslint-disable-next-line react-hooks/exhaustive-deps
       latestLoad.current++;
+      loadInProgress.current = false;
     };
   }, [isAuthenticated, loadData]);
 
   useEffect(() => {
+    if (!savedAt) return;
+    const expiry = setTimeout(() => {
+      clearSnapshot();
+      setRecords([]);
+      setSavedAt(0);
+      setSelectionSubmissions([]);
+      setEditingSubmission(null);
+      setShowEditModal(false);
+      setShowDeleteModal(false);
+      setShowPrayerModal(false);
+      setSelectedPrayerRequest('');
+      setSelectedUserName('');
+      setLoadError('The local copy expired. Refresh to load current records.');
+    }, Math.max(0, savedAt + snapshotLifetime - Date.now()));
+    return () => clearTimeout(expiry);
+  }, [savedAt]);
+
+  useEffect(() => {
+    // Remove an expired persisted copy even when the next visitor has not signed in.
+    readSnapshot();
     const expireSession = () => {
       latestLoad.current++;
       setIsAuthenticated(false);
-      setSubmissions([]);
+      clearSnapshot();
+      setRecords([]);
+      setSavedAt(0);
+      setLoading(false);
+      setShowSuccessModal(false);
       setSelectionSubmissions([]);
       setShowEditModal(false);
       setShowDeleteModal(false);
@@ -215,22 +183,7 @@ const AdminDashboard: React.FC = () => {
     if (exporting) return;
     setExporting(true);
     try {
-      const allData: FormSubmission[] = [];
-      let page = 1;
-      let pages = 1;
-      do {
-        const response = await apiService.getSubmissions({
-          page, limit: 1000, sort: 'a-z', search: searchTerm,
-          attendeesStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
-          department: departmentFilter === 'all' ? '' : departmentFilter,
-          dateFrom: fromDate, dateTo: toDate, infoRequested: selectedInfoRequested.join('|')
-        });
-        if (response.status !== 'success') throw new Error(response.message || 'Unable to load records');
-        allData.push(...(response.data || []));
-        pages = response.pagination?.pages || 1;
-        page++;
-      } while (page <= pages);
-      const data = allData;
+      const data = filteredRecords;
       
       if (data.length === 0) {
         alert('No data to export');
@@ -238,6 +191,7 @@ const AdminDashboard: React.FC = () => {
       }
 
       const blob = await createExportFile(data, format);
+      if (Date.now() >= apiService.sessionExpiresAt) return;
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       link.setAttribute('href', url);
@@ -257,7 +211,15 @@ const AdminDashboard: React.FC = () => {
 
   const handleSuccessModalClose = () => {
     setShowSuccessModal(false);
-    loadData(); // Refresh data after successful operation
+  };
+
+  const refreshAfterMutation = () => {
+    clearSnapshot();
+    setRecords([]);
+    setSavedAt(0);
+    setSelectionSubmissions([]);
+    setEditingSubmission(null);
+    void loadData();
   };
 
   const handlePrayerRequestClick = (prayerRequest: string, userName: string) => {
@@ -340,6 +302,11 @@ const AdminDashboard: React.FC = () => {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <p role="status" className="mb-4 text-sm text-gray-600">
+          {savedAt ? `Local copy: ${records.length} records. Updated ${new Date(savedAt).toLocaleTimeString()}. Refreshes every minute.` : 'Loading a complete local copy...'}
+          {loading && savedAt ? ' Updating...' : ''}
+          {cacheWarning && ` ${cacheWarning}`}
+        </p>
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
@@ -547,8 +514,8 @@ const AdminDashboard: React.FC = () => {
                     Add Information
                   </button>
                   <button
-                    onClick={async () => {
-                      const allData = await loadAllSubmissions();
+                    onClick={() => {
+                      const allData = filteredRecords;
                       if (allData.length === 0) {
                         alert('No data available to edit');
                         return;
@@ -563,8 +530,8 @@ const AdminDashboard: React.FC = () => {
                     Edit Information
                   </button>
                   <button
-                    onClick={async () => {
-                      const allData = await loadAllSubmissions();
+                    onClick={() => {
+                      const allData = filteredRecords;
                       if (allData.length === 0) {
                         alert('No data available to delete');
                         return;
@@ -599,7 +566,8 @@ const AdminDashboard: React.FC = () => {
             </button>
           </div>
 
-          {loadError ? <p role="alert" className="p-4 text-red-700">{loadError}</p> : loading ? (
+          {loadError && <p role="alert" className="p-4 text-red-700">{loadError}</p>}
+          {loading && !savedAt ? (
             <div className="p-8 text-center">
               <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-gray-400" />
               <p className="text-gray-500">Loading information...</p>
@@ -774,23 +742,23 @@ const AdminDashboard: React.FC = () => {
                 <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
                   <div className="flex items-center text-sm text-gray-700">
                     <span>
-                      Showing page {currentPage} of {totalPages} ({totalSubmissions} total)
+                      Showing page {visiblePage} of {totalPages} ({totalSubmissions} total)
                     </span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <button
-                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage(prev => Math.max(Math.min(prev, totalPages) - 1, 1))}
+                      disabled={visiblePage === 1}
                       className="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Previous
                     </button>
                     <span className="px-3 py-1 text-sm text-gray-700">
-                      {currentPage}
+                      {visiblePage}
                     </span>
                     <button
                       onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                      disabled={currentPage === totalPages}
+                      disabled={visiblePage === totalPages}
                       className="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Next
@@ -810,6 +778,7 @@ const AdminDashboard: React.FC = () => {
         onSuccess={() => {
           setShowAddModal(false);
           setSuccessType('add');
+          refreshAfterMutation();
           setShowSuccessModal(true);
         }}
       />
@@ -820,6 +789,7 @@ const AdminDashboard: React.FC = () => {
         onSuccess={() => {
           setShowEditModal(false);
           setSuccessType('edit');
+          refreshAfterMutation();
           setShowSuccessModal(true);
         }}
         submissions={selectionSubmissions}
@@ -834,6 +804,7 @@ const AdminDashboard: React.FC = () => {
           setShowDeleteModal(false);
           setSuccessType('delete');
           setSuccessCount(count);
+          refreshAfterMutation();
           setShowSuccessModal(true);
         }}
         submissions={selectionSubmissions}

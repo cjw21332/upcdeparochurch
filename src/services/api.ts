@@ -46,18 +46,23 @@ export interface SubmissionData {
 
 class ApiService {
   private token: string | null = null;
+  sessionExpiresAt = 0;
 
   async login(password: string): Promise<ApiResponse<{ token: string; expiresIn: number }>> {
-    this.token = null;
+    this.logout();
     const response = await this.makeRequest<{ token: string; expiresIn: number }>('/auth/login', {
       method: 'POST', body: JSON.stringify({ password }),
     });
-    if (response.status === 'success' && response.data) this.token = response.data.token;
+    if (response.status === 'success' && response.data) {
+      this.token = response.data.token;
+      this.sessionExpiresAt = Date.now() + (response.data.expiresIn || 3600) * 1000;
+    }
     return response;
   }
 
   logout() {
     this.token = null;
+    this.sessionExpiresAt = 0;
   }
 
   private async makeRequest<T>(
@@ -82,7 +87,7 @@ class ApiService {
       
       if (!response.ok) {
         if (response.status === 401 && endpoint !== '/auth/login') {
-          this.token = null;
+          this.logout();
           window.dispatchEvent(new Event('admin-session-expired'));
         }
         throw new Error(data.message || `HTTP error! status: ${response.status}`);

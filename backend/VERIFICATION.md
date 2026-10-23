@@ -46,3 +46,31 @@ The database tests mock IO; they do not prove live query plans or latency.
 Gunicorn targets Linux hosting and was not executed on this Windows workstation.
 
 Before deployment, complete [SECURITY_DEPLOYMENT.md](SECURITY_DEPLOYMENT.md).
+
+## Admin local snapshot follow-up — 2026-10-23
+
+The dashboard now downloads all active attendee pages before replacing its local
+copy. Search, four sort orders, status/department/date/information filters,
+pagination, export and edit/delete selection use that complete copy. Global
+statistics come from the same records. Filter changes no longer call the API.
+
+The browser localStorage copy is restored only after server authentication. It
+refreshes every minute while the dashboard is visible, and immediately after
+successful admin mutations. Sign-out and the one-hour session expiry clear it;
+failed refreshes retain the previous copy for at most five minutes, then clear
+the table and record dialogs. Incomplete/duplicate downloads are rejected.
+
+This intentionally stores personal details on the admin device: use a trusted
+browser profile and sign out. Passwords and bearer tokens are never persisted.
+Expiry is enforced when the app runs; a closed browser cannot execute cleanup
+until the next visit. Browser quota/disabled storage falls back to memory with a
+visible notice. This is a convenience cache, not a database backup.
+
+Passed: all 10 JavaScript tests (including five new snapshot/filter/storage tests),
+21 backend tests, production build, and a browser check with 2,005 synthetic
+records fetched across three pages. Search found a record from the last page;
+combined attendee/department filters and sorting worked. After stopping the test
+API, searching and sorting continued locally. No live attendee data was changed.
+Independent review found expiry leaving record dialogs open; fixed by clearing
+those dialogs and their retained data. Existing nine TypeScript errors and the
+existing services/api.ts explicit-any lint error remain outside this change.
