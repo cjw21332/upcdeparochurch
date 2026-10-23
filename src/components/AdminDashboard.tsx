@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Users, 
   UserCheck, 
   UserPlus, 
   Heart, 
   Search, 
-  Filter, 
   Download, 
   Plus, 
   Edit, 
@@ -14,7 +13,6 @@ import {
   Wifi,
   WifiOff,
   ChevronDown,
-  ChevronUp,
   Eye
 } from 'lucide-react';
 import { apiService } from '../services/api';
@@ -63,6 +61,7 @@ const AdminDashboard: React.FC = () => {
     prayerRequests: 0,
   });
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const latestLoad = useRef(0);
   const [exporting, setExporting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -86,6 +85,7 @@ const AdminDashboard: React.FC = () => {
   const [successType, setSuccessType] = useState<SuccessType>('add');
   const [successCount, setSuccessCount] = useState(1);
   const [editingSubmission, setEditingSubmission] = useState<FormSubmission | null>(null);
+  const [selectionSubmissions, setSelectionSubmissions] = useState<FormSubmission[]>([]);
   
   // Prayer request modal
   const [showPrayerModal, setShowPrayerModal] = useState(false);
@@ -100,7 +100,7 @@ const AdminDashboard: React.FC = () => {
     try {
       const response = await apiService.healthCheck();
       setIsConnected(response.status === 'success' && response.mongodb_connected === true);
-    } catch (error) {
+    } catch {
       setIsConnected(false);
     } finally {
       setConnectionChecking(false);
@@ -110,19 +110,26 @@ const AdminDashboard: React.FC = () => {
   // Load all active submissions (no pagination)
   const loadAllSubmissions = async () => {
     try {
-      const allSubmissionsResponse = await apiService.getSubmissions({
-        page: 1,
-        limit: 10000, // Large number to fetch all active submissions
+      const records: FormSubmission[] = [];
+      let page = 1;
+      let pages = 1;
+      do {
+        const response = await apiService.getSubmissions({
+        page,
+        limit: 1000,
         sort: sortOrder,
         search: searchTerm,
-        guestStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
+        attendeesStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
         department: departmentFilter === 'all' ? '' : departmentFilter,
+        dateFrom: fromDate, dateTo: toDate, infoRequested: selectedInfoRequested.join('|'),
       });
 
-      if (allSubmissionsResponse.status === 'success') {
-        return allSubmissionsResponse.data || [];
-      }
-      return [];
+        if (response.status !== 'success') throw new Error(response.message || 'Unable to load records');
+        records.push(...(response.data || []));
+        pages = response.pagination?.pages || 1;
+        page++;
+      } while (page <= pages);
+      return records;
     } catch (error) {
       console.error('Error loading all submissions:', error);
       return [];
@@ -130,37 +137,35 @@ const AdminDashboard: React.FC = () => {
   };
 
   // Load data
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     const requestId = ++latestLoad.current;
     setLoading(true);
+    setLoadError('');
     try {
       // Load submissions with filters for display
-      const submissionsResponse = await apiService.getSubmissions({
+      const [submissionsResponse, statsResponse] = await Promise.all([apiService.getSubmissions({
         page: currentPage,
         limit: itemsPerPage,
         sort: sortOrder,
         search: searchTerm,
-        guestStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
+        attendeesStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
         department: departmentFilter === 'all' ? '' : departmentFilter,
-      });
+        dateFrom: fromDate, dateTo: toDate, infoRequested: selectedInfoRequested.join('|'),
+      }), apiService.getStats()]);
       if (requestId !== latestLoad.current) return;
       
       console.log('📊 Department filter sent:', departmentFilter === 'all' ? '' : departmentFilter);
 
       if (submissionsResponse.status === 'success') {
-        let data = submissionsResponse.data || [];
-        
-        // Apply date range and info requested filters
-        data = filterSubmissionsByDateAndInfo(data);
-        
-        setSubmissions(data);
+        setSubmissions(submissionsResponse.data || []);
         setTotalPages(submissionsResponse.pagination?.pages || 1);
         setTotalSubmissions(submissionsResponse.pagination?.total || 0);
       }
 
-      // Load stats
-      const statsResponse = await apiService.getStats();
-      if (requestId !== latestLoad.current) return;
+      if (submissionsResponse.status !== 'success') {
+        setSubmissions([]);
+        setLoadError(submissionsResponse.message || 'Unable to load records');
+      }
       if (statsResponse.status === 'success') {
         setStats(statsResponse.data);
       }
@@ -169,57 +174,42 @@ const AdminDashboard: React.FC = () => {
     } finally {
       if (requestId === latestLoad.current) setLoading(false);
     }
-  };
+  }, [currentPage, sortOrder, searchTerm, attendeesStatusFilter, departmentFilter, fromDate, toDate, selectedInfoRequested]);
 
-  // Filter submissions by date range and info requested
-  const filterSubmissionsByDateAndInfo = (data: FormSubmission[]) => {
-    return data.filter(submission => {
-      // Date range filter
-      if (fromDate || toDate) {
-        const submissionDate = new Date(submission.dateOfSubmission).getTime();
-        if (fromDate && new Date(fromDate).getTime() > submissionDate) return false;
-        if (toDate) {
-          const toDateNext = new Date(toDate);
-          toDateNext.setHours(23, 59, 59, 999);
-          if (toDateNext.getTime() < submissionDate) return false;
-        }
-      }
-      
-      // Info requested filter
-      if (selectedInfoRequested.length > 0) {
-        return selectedInfoRequested.some(info => submission.infoRequested.includes(info));
-      }
-      
-      return true;
-    });
-  };
-
-  // Initial load and connection check
+  // One connection check per sign-in, rather than on every filter change.
   useEffect(() => {
-    if (isAuthenticated) {
-      checkConnection();
-      loadData();
-    }
-  }, [isAuthenticated, currentPage, searchTerm, attendeesStatusFilter, departmentFilter, sortOrder, fromDate, toDate, selectedInfoRequested]);
+    if (isAuthenticated) checkConnection();
+  }, [isAuthenticated]);
 
-  // Debounced search
+  // Coalesce rapid filter changes and ignore responses for the previous filters.
   useEffect(() => {
     if (!isAuthenticated) return;
-    
-    const timer = setTimeout(() => {
-      setCurrentPage(1);
-      loadData();
-    }, 300);
+    const timer = setTimeout(() => loadData(), 250);
+    return () => {
+      clearTimeout(timer);
+      // This counter cancels pending data loads; it is not a DOM node ref.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      latestLoad.current++;
+    };
+  }, [isAuthenticated, loadData]);
 
-    return () => clearTimeout(timer);
-  }, [searchTerm]);
-
-  // Filter changes
   useEffect(() => {
-    if (!isAuthenticated) return;
-    setCurrentPage(1);
-    loadData();
-  }, [attendeesStatusFilter, fromDate, toDate, selectedInfoRequested]);
+    const expireSession = () => {
+      latestLoad.current++;
+      setIsAuthenticated(false);
+      setSubmissions([]);
+      setSelectionSubmissions([]);
+      setShowEditModal(false);
+      setShowDeleteModal(false);
+      setShowPrayerModal(false);
+      setShowAddModal(false);
+      setEditingSubmission(null);
+      setSelectedPrayerRequest('');
+      setSelectedUserName('');
+    };
+    window.addEventListener('admin-session-expired', expireSession);
+    return () => window.removeEventListener('admin-session-expired', expireSession);
+  }, []);
 
   const handleExport = async (format: 'pdf' | 'xlsx') => {
     if (exporting) return;
@@ -232,14 +222,15 @@ const AdminDashboard: React.FC = () => {
         const response = await apiService.getSubmissions({
           page, limit: 1000, sort: 'a-z', search: searchTerm,
           attendeesStatus: attendeesStatusFilter === 'All' ? '' : attendeesStatusFilter,
-          department: departmentFilter === 'all' ? '' : departmentFilter
+          department: departmentFilter === 'all' ? '' : departmentFilter,
+          dateFrom: fromDate, dateTo: toDate, infoRequested: selectedInfoRequested.join('|')
         });
         if (response.status !== 'success') throw new Error(response.message || 'Unable to load records');
         allData.push(...(response.data || []));
         pages = response.pagination?.pages || 1;
         page++;
       } while (page <= pages);
-      const data = filterSubmissionsByDateAndInfo(allData);
+      const data = allData;
       
       if (data.length === 0) {
         alert('No data to export');
@@ -317,6 +308,10 @@ const AdminDashboard: React.FC = () => {
             
             {/* Connection Status */}
             <div className="flex items-center gap-4">
+              <button onClick={() => {
+                apiService.logout();
+                window.dispatchEvent(new Event('admin-session-expired'));
+              }} className="text-sm text-gray-600 hover:text-gray-900">Sign out</button>
               <div className="flex items-center gap-2">
                 {connectionChecking ? (
                   <RefreshCw className="w-4 h-4 text-gray-400 animate-spin" />
@@ -408,7 +403,7 @@ const AdminDashboard: React.FC = () => {
                   type="text"
                   placeholder="Search name, email, phone addr"
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
                 />
               </div>
@@ -421,7 +416,7 @@ const AdminDashboard: React.FC = () => {
                 <input
                   type="date"
                   value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
+                  onChange={(e) => { setFromDate(e.target.value); setCurrentPage(1); }}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
                 />
               </div>
@@ -430,7 +425,7 @@ const AdminDashboard: React.FC = () => {
                 <input
                   type="date"
                   value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
+                  onChange={(e) => { setToDate(e.target.value); setCurrentPage(1); }}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
                 />
               </div>
@@ -444,7 +439,7 @@ const AdminDashboard: React.FC = () => {
             <div className="relative flex-shrink-0">
               <select
                 value={attendeesStatusFilter}
-                onChange={(e) => setAttendeesStatusFilter(e.target.value)}
+                onChange={(e) => { setAttendeesStatusFilter(e.target.value); setCurrentPage(1); }}
                 className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent"
               >
                 <option value="All">All Attendees Status</option>
@@ -525,6 +520,7 @@ const AdminDashboard: React.FC = () => {
                   <button
                     key={info}
                     onClick={() => {
+                      setCurrentPage(1);
                       setSelectedInfoRequested(prev =>
                         prev.includes(info)
                           ? prev.filter(i => i !== info)
@@ -558,6 +554,7 @@ const AdminDashboard: React.FC = () => {
                         return;
                       }
                       setEditingSubmission(null);
+                      setSelectionSubmissions(allData);
                       setShowEditModal(true);
                     }}
                     className="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors duration-200 flex-shrink-0"
@@ -573,6 +570,7 @@ const AdminDashboard: React.FC = () => {
                         return;
                       }
                       setShowDeleteModal(true);
+                      setSelectionSubmissions(allData);
                     }}
                     className="inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors duration-200 flex-shrink-0"
                   >
@@ -601,7 +599,7 @@ const AdminDashboard: React.FC = () => {
             </button>
           </div>
 
-          {loading ? (
+          {loadError ? <p role="alert" className="p-4 text-red-700">{loadError}</p> : loading ? (
             <div className="p-8 text-center">
               <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-gray-400" />
               <p className="text-gray-500">Loading information...</p>
@@ -824,7 +822,7 @@ const AdminDashboard: React.FC = () => {
           setSuccessType('edit');
           setShowSuccessModal(true);
         }}
-        submissions={submissions}
+        submissions={selectionSubmissions}
         editingSubmission={editingSubmission}
         setEditingSubmission={setEditingSubmission}
       />
@@ -838,7 +836,7 @@ const AdminDashboard: React.FC = () => {
           setSuccessCount(count);
           setShowSuccessModal(true);
         }}
-        submissions={submissions}
+        submissions={selectionSubmissions}
       />
 
       <AdminSuccessModal

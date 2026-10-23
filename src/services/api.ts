@@ -12,6 +12,8 @@ export interface ApiResponse<T = any> {
   error?: string;
   id?: string;
   timestamp?: string;
+  mongodb_connected?: boolean;
+  deleted_count?: number;
   pagination?: {
     page: number;
     limit: number;
@@ -43,28 +45,46 @@ export interface SubmissionData {
 }
 
 class ApiService {
+  private token: string | null = null;
+
+  async login(password: string): Promise<ApiResponse<{ token: string; expiresIn: number }>> {
+    this.token = null;
+    const response = await this.makeRequest<{ token: string; expiresIn: number }>('/auth/login', {
+      method: 'POST', body: JSON.stringify({ password }),
+    });
+    if (response.status === 'success' && response.data) this.token = response.data.token;
+    return response;
+  }
+
+  logout() {
+    this.token = null;
+  }
+
   private async makeRequest<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
     try {
       const url = `${API_BASE_URL}${endpoint}`;
-      console.log(`🌐 Making API request to: ${url}`);
       
       const response = await fetch(url, {
+        ...options,
+        signal: options.signal ?? AbortSignal.timeout(15000),
+        cache: 'no-store',
         headers: {
           'Content-Type': 'application/json',
+          ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
           ...options.headers,
         },
-        ...options,
       });
-
-      console.log(`📡 API Response Status: ${response.status}`);
       
       const data = await response.json();
-      console.log('📊 API Response Data:', data);
       
       if (!response.ok) {
+        if (response.status === 401 && endpoint !== '/auth/login') {
+          this.token = null;
+          window.dispatchEvent(new Event('admin-session-expired'));
+        }
         throw new Error(data.message || `HTTP error! status: ${response.status}`);
       }
 
@@ -80,7 +100,6 @@ class ApiService {
   }
 
   async submitForm(formData: SubmissionData): Promise<ApiResponse> {
-    console.log('📝 Submitting form data:', formData);
     return this.makeRequest('/submit-form', {
       method: 'POST',
       body: JSON.stringify(formData),
@@ -92,11 +111,11 @@ class ApiService {
     limit?: number;
     sort?: 'newest' | 'oldest' | 'a-z' | 'z-a';
     search?: string;
-    guestStatus?: string;
     attendeesStatus?: string;
     department?: string;
     dateFrom?: string;
     dateTo?: string;
+    infoRequested?: string;
   }): Promise<ApiResponse> {
     const queryParams = new URLSearchParams();
     
@@ -111,7 +130,6 @@ class ApiService {
     const queryString = queryParams.toString();
     const endpoint = `/submissions${queryString ? `?${queryString}` : ''}`;
     
-    console.log('📋 Fetching submissions with params:', params);
     return this.makeRequest(endpoint);
   }
 
@@ -120,7 +138,6 @@ class ApiService {
   }
 
   async updateSubmission(id: string, formData: SubmissionData): Promise<ApiResponse> {
-    console.log('📝 Updating submission:', id, formData);
     return this.makeRequest(`/submissions/${id}`, {
       method: 'PUT',
       body: JSON.stringify(formData),
@@ -128,32 +145,28 @@ class ApiService {
   }
 
   async deleteSubmission(id: string): Promise<ApiResponse> {
-    console.log('🗑️ Deleting submission:', id);
     return this.makeRequest(`/submissions/${id}`, {
       method: 'DELETE',
     });
   }
 
-  async batchDeleteSubmissions(): Promise<ApiResponse> {
-    console.log('🗑️ Initiating batch delete of all submissions...');
+  async batchDeleteSubmissions(ids: string[]): Promise<ApiResponse> {
     return this.makeRequest('/submissions/batch-delete', {
       method: 'DELETE',
+      body: JSON.stringify({ ids }),
     });
   }
 
   async getStats(): Promise<ApiResponse> {
-    console.log('📊 Fetching statistics...');
     return this.makeRequest('/stats');
   }
 
   async healthCheck(): Promise<ApiResponse> {
     try {
-      console.log(`🏥 Health check URL: ${API_ROOT_URL}/`);
       
-      const response = await fetch(`${API_ROOT_URL}/`);
+      const response = await fetch(`${API_ROOT_URL}/`, { signal: AbortSignal.timeout(10000), cache: 'no-store' });
       const data = await response.json();
       
-      console.log('🏥 Health check response:', data);
       return data;
     } catch (error) {
       console.error('❌ Health check failed:', error);

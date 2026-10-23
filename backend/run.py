@@ -11,7 +11,7 @@ from app import app
 if __name__ == '__main__':
     # Get port from environment or default to 5000
     port = int(os.environ.get('PORT', 5000))
-    debug = os.environ.get('DEBUG', 'True').lower() == 'true'
+    debug = os.environ.get('DEBUG', 'False').lower() == 'true'
     
     print("=" * 60)
     print("🏛️  UPC DEPARO CHURCH BACKEND API")

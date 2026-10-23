@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
+import { apiService } from '../services/api';
 
 interface PasswordModalProps {
   onAuthenticate: () => void;
@@ -11,15 +12,19 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ onAuthenticate }) => {
   const [error, setError] = useState('');
   const [isShaking, setIsShaking] = useState(false);
 
-  const correctPassword = 'upcdeparochurch';
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (password === correctPassword) {
+    if (submitting) return;
+    setSubmitting(true);
+    const result = await apiService.login(password);
+    setSubmitting(false);
+    if (result.status === 'success') {
+      setPassword('');
       onAuthenticate();
     } else {
-      setError('Incorrect password');
+      setError(result.message || 'Unable to sign in');
       setIsShaking(true);
       setTimeout(() => setIsShaking(false), 500);
       setPassword('');
@@ -79,16 +84,21 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ onAuthenticate }) => {
                   setPassword(e.target.value);
                   setError('');
                 }}
-                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
+                className={`w-full pl-4 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors ${
                   error ? 'border-red-500' : 'border-gray-300'
                 }`}
                 placeholder="Enter admin password"
+                autoComplete="current-password"
+                maxLength={256}
+                required
                 autoFocus
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                className="password-toggle absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
               >
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
@@ -103,9 +113,10 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ onAuthenticate }) => {
 
           <button
             type="submit"
+            disabled={submitting}
             className="w-full bg-gradient-to-r from-teal-500 to-teal-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-teal-600 hover:to-teal-700 focus:ring-4 focus:ring-teal-200 transition-all duration-200 transform hover:scale-[1.02] shadow-lg"
           >
-            Access Dashboard
+            {submitting ? 'Signing in…' : 'Access Dashboard'}
           </button>
         </form>
 
@@ -117,7 +128,7 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ onAuthenticate }) => {
         </div>
       </div>
 
-      <style jsx>{`
+      <style>{`
         @keyframes shake {
           0%, 100% { transform: translateX(0); }
           25% { transform: translateX(-5px); }

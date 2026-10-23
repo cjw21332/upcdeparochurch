@@ -24,7 +24,8 @@
    - **Branch**: `main` (or your default branch)
    - **Root Directory**: `backend` (important!)
    - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `python app.py`
+   - **Start Command**: use the Gunicorn command in `backend/render.yaml`.
+   - **Required security setup**: follow [backend/SECURITY_DEPLOYMENT.md](backend/SECURITY_DEPLOYMENT.md) for the new server password hash, signing secret and shared Redis before deploying.
 
 ### 1.3 Set Environment Variables in Render
 In the Render dashboard, go to Environment tab and add:
@@ -101,7 +102,7 @@ CORS_ORIGINS=https://upcdeparochurch.netlify.app
 
 ### 5.3 Test Admin Dashboard
 1. Go to `https://upcdeparochurch.netlify.app/admin`
-2. Enter password: `upcdeparochurch`
+2. Enter the new admin password whose hash you configured as `ADMIN_PASSWORD_HASH` on the backend.
 3. Verify all features work:
    - View submissions
    - Filter and search

@@ -7,10 +7,11 @@ from pymongo.server_api import ServerApi
 from dotenv import load_dotenv
 from datetime import datetime, timezone
 import logging
-import time
 from bson import ObjectId
 import json
 import certifi
+import re
+from security import init_security, limiter, cache, cached_read
 
 load_dotenv(Path(__file__).resolve().with_name('.env'))
 
@@ -19,10 +20,12 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
+init_security(app)
 
 # Production CORS configuration
 cors_origins = os.getenv('CORS_ORIGINS', 'https://upcdeparochurch.netlify.app,http://localhost:3000,http://localhost:5173').split(',')
-CORS(app, origins=cors_origins, supports_credentials=True)
+CORS(app, origins=[origin.strip() for origin in cors_origins],
+     allow_headers=['Content-Type', 'Authorization'], methods=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'])
 
 # MongoDB Atlas connection - using environment variable for production
 MONGODB_URI = os.getenv('MONGODB_URI', '')
@@ -35,98 +38,31 @@ db = None
 submissions_collection = None
 
 def connect_to_mongodb():
-    """Connect to MongoDB Atlas with clean, secure configuration"""
     global client, db, submissions_collection
-    
-    max_retries = 3
-    retry_delay = 2
-    
-    for attempt in range(max_retries):
-        try:
-            logger.info(f"🔄 Attempting to connect to MongoDB Atlas (attempt {attempt + 1}/{max_retries})...")
-            
-            # Close existing connection if any
-            if client:
-                try:
-                    client.close()
-                except:
-                    pass
-            
-            # Create MongoDB client with clean, secure configuration
-            client = MongoClient(
-                MONGODB_URI,
-                server_api=ServerApi('1'),
-                # Clean TLS Configuration - ONLY these parameters
-                tls=True,
-                tlsCAFile=certifi.where(),
-                # Connection timeouts
-                connectTimeoutMS=30000,
-                socketTimeoutMS=30000,
-                serverSelectionTimeoutMS=30000,
-                # Connection pool settings
-                maxPoolSize=10,
-                minPoolSize=1,
-                maxIdleTimeMS=30000,
-                # Retry settings
-                retryWrites=True,
-                retryReads=True,
-                # Heartbeat settings
-                heartbeatFrequencyMS=10000
-            )
-            
-            # Test the connection with a ping
-            client.admin.command('ping')
-            logger.info("✅ Successfully connected to MongoDB Atlas!")
-            
-            # Initialize database and collection
-            db = client[DATABASE_NAME]
-            submissions_collection = db[COLLECTION_NAME]
-            
-            # Verify collection access with a simple count operation
-            count = submissions_collection.count_documents({})
-            logger.info(f"✅ Database '{DATABASE_NAME}' and collection '{COLLECTION_NAME}' accessible. Documents: {count}")
-            
-            return True
-            
-        except Exception as e:
-            logger.error(f"❌ MongoDB connection attempt {attempt + 1} failed: {e}")
-            if attempt < max_retries - 1:
-                logger.info(f"⏳ Retrying in {retry_delay} seconds...")
-                time.sleep(retry_delay)
-                retry_delay *= 2  # Exponential backoff
-            else:
-                logger.error("❌ All MongoDB connection attempts failed")
-                client = None
-                db = None
-                submissions_collection = None
-                return False
+    if not MONGODB_URI:
+        return False
+    try:
+        client = MongoClient(
+            MONGODB_URI, server_api=ServerApi('1'), tls=True, tlsCAFile=certifi.where(),
+            connectTimeoutMS=5000, serverSelectionTimeoutMS=5000, socketTimeoutMS=10000,
+            waitQueueTimeoutMS=3000, maxPoolSize=50, minPoolSize=0,
+            retryWrites=True, retryReads=True)
+        db = client[DATABASE_NAME]
+        submissions_collection = db[COLLECTION_NAME]
+        return True
+    except Exception:
+        logger.exception('Could not initialize database client')
+        client = None
+        db = None
+        submissions_collection = None
+        return False
+
 
 def check_mongodb_connection():
-    """Check if MongoDB is connected and attempt reconnection if needed"""
-    global client, db, submissions_collection
-    
-    try:
-        if client is None:
-            logger.info("🔄 MongoDB client is None, attempting to reconnect...")
-            return connect_to_mongodb()
-        
-        # Test the connection with a quick ping
-        client.admin.command('ping')
-        
-        # Verify collection is accessible
-        if submissions_collection is None:
-            db = client[DATABASE_NAME]
-            submissions_collection = db[COLLECTION_NAME]
-        
-        return True
-        
-    except Exception as e:
-        logger.error(f"🔄 MongoDB connection lost: {e}")
-        logger.info("🔄 Attempting to reconnect...")
-        return connect_to_mongodb()
+    # PyMongo manages connection recovery and pooling; avoid a ping per request.
+    return submissions_collection is not None or connect_to_mongodb()
 
-# Attempt initial connection to MongoDB
-logger.info("🚀 Starting UPC Deparo Church Backend API...")
+
 mongodb_connected = connect_to_mongodb()
 
 class JSONEncoder(json.JSONEncoder):
@@ -140,50 +76,16 @@ app.json_encoder = JSONEncoder
 @app.route('/', methods=['GET'])
 def health_check():
     """Enhanced health check endpoint with detailed MongoDB status"""
-    db_status = "disconnected"
-    mongodb_status = False
-    connection_details = {}
-    
     try:
-        if check_mongodb_connection():
-            db_status = "connected"
-            mongodb_status = True
-            # Get additional connection info
-            try:
-                server_info = client.server_info()
-                connection_details = {
-                    "server_version": server_info.get("version", "unknown"),
-                    "database_name": DATABASE_NAME,
-                    "collection_name": COLLECTION_NAME
-                }
-                # Test collection access
-                doc_count = submissions_collection.count_documents({})
-                connection_details["document_count"] = doc_count
-            except Exception as e:
-                logger.warning(f"Could not get server details: {e}")
-        else:
-            db_status = "connection_failed"
-            connection_details = {"error": "Failed to establish connection"}
-    except Exception as e:
-        db_status = f"error: {str(e)}"
-        connection_details = {"error": str(e)}
-    
-    response_data = {
-        'status': 'success',
-        'message': 'UPC Deparo Church Backend API is running',
-        'timestamp': datetime.now(timezone.utc).isoformat(),
-        'environment': 'production' if not os.getenv('DEBUG', 'False').lower() == 'true' else 'development',
-        'database_status': db_status,
-        'mongodb_connected': mongodb_status,
-        'database_name': DATABASE_NAME,
-        'collection_name': COLLECTION_NAME,
-        'connection_details': connection_details
-    }
-    
-    logger.info(f"Health check response: {response_data}")
-    return jsonify(response_data)
+        if not check_mongodb_connection():
+            raise RuntimeError('Database unavailable')
+        client.admin.command('ping')
+        return jsonify(status='success', mongodb_connected=True)
+    except Exception:
+        return jsonify(status='error', mongodb_connected=False), 503
 
 @app.route('/api/submit-form', methods=['POST', 'OPTIONS'])
+@limiter.limit('10 per minute;100 per hour')
 def submit_form():
     """Handle form submission and store data in MongoDB"""
     if request.method == 'OPTIONS':
@@ -207,7 +109,6 @@ def submit_form():
                 'message': 'No data provided'
             }), 400
         
-        logger.info(f"Received form submission: {form_data.get('email', 'unknown')}")
         
         # Validate required fields - Updated with new field names
         required_fields = ['surname', 'firstName', 'dateOfSubmission']
@@ -284,11 +185,11 @@ def submit_form():
         logger.error(f"❌ Error in submit_form: {str(e)}")
         return jsonify({
             'status': 'error',
-            'message': 'Internal server error',
-            'error': str(e)
+            'message': 'Internal server error'
         }), 500
 
 @app.route('/api/submissions', methods=['GET', 'OPTIONS'])
+@cached_read
 def get_submissions():
     """Get all form submissions for admin dashboard with optimized performance"""
     if request.method == 'OPTIONS':
@@ -306,22 +207,25 @@ def get_submissions():
         # Get query parameters for filtering - Updated parameter name
         page = int(request.args.get('page', 1))
         limit = int(request.args.get('limit', 10))
+        if page < 1 or not 1 <= limit <= 1000:
+            return jsonify({'status': 'error', 'message': 'Invalid pagination (limit must be 1–1000)'}), 400
         sort_order = request.args.get('sort', 'newest')
         if sort_order not in ('newest', 'oldest', 'a-z', 'z-a'):
             return jsonify({'status': 'error', 'message': 'Invalid sort order'}), 400
         search = request.args.get('search', '')
-        attendees_status = request.args.get('attendeesStatus', '')
+        attendees_status = request.args.get('attendeesStatus', request.args.get('guestStatus', '')).strip().lower()
         department = request.args.get('department', '').strip().lower()
         date_from = request.args.get('dateFrom', '')
         date_to = request.args.get('dateTo', '')
+        info_requested = request.args.get('infoRequested', '')
         
-        logger.info(f"Getting submissions - page: {page}, limit: {limit}, search: '{search}'")
         
         # Build query
         query = {'status': 'active'}
         
         # Add search filter
         if search:
+            search = re.escape(search[:200])
             query['$or'] = [
                 {'name': {'$regex': search, '$options': 'i'}},
                 {'email': {'$regex': search, '$options': 'i'}},
@@ -330,8 +234,18 @@ def get_submissions():
             ]
         
         # Add attendees status filter - Updated field name
-        if attendees_status and attendees_status != 'All':
-            query['attendeesStatus'] = attendees_status
+        if attendees_status and attendees_status != 'all':
+            aliases = {'first-time': ['first-time', '1st time guest'],
+                       '1st time guest': ['first-time', '1st time guest'],
+                       'regular': ['regular', 'regular attender'],
+                       'regular attender': ['regular', 'regular attender']}
+            if attendees_status not in aliases:
+                return jsonify({'status': 'error', 'message': 'Invalid attendees status'}), 400
+            status_pattern = r'^\s*(?:' + '|'.join(re.escape(v) for v in aliases[attendees_status]) + r')\s*$'
+            query.setdefault('$and', []).append({'$or': [
+                {'attendeesStatus': {'$regex': status_pattern, '$options': 'i'}},
+                {'attendeesStatus': {'$in': [None, '']},
+                 'guestStatus': {'$regex': status_pattern, '$options': 'i'}}]})
         
         # Add department filter
         if department and department != 'all':
@@ -346,14 +260,26 @@ def get_submissions():
                 [department, department_labels.get(department, department)]
             ]}
         
-        # Add date range filter - Updated to use dateOfSubmission
+        # Compare dates as dates, including older records stored as MM/DD/YYYY.
         if date_from or date_to:
-            date_query = {}
+            date_value = {'$dateFromString': {
+                'dateString': {'$ifNull': ['$dateOfSubmission', '$date']},
+                'format': '%m/%d/%Y',
+                'onError': {'$convert': {'input': {'$ifNull': ['$dateOfSubmission', '$date']},
+                                       'to': 'date', 'onError': None, 'onNull': None}},
+                'onNull': None}}
+            comparisons = []
             if date_from:
-                date_query['$gte'] = date_from
+                comparisons.append({'$gte': [date_value, datetime.strptime(date_from, '%Y-%m-%d').replace(tzinfo=timezone.utc)]})
             if date_to:
-                date_query['$lte'] = date_to
-            query['dateOfSubmission'] = date_query
+                comparisons.append({'$lte': [date_value, datetime.strptime(date_to, '%Y-%m-%d').replace(
+                    hour=23, minute=59, second=59, microsecond=999999, tzinfo=timezone.utc)]})
+            query.setdefault('$and', []).append({'$expr': {'$and': comparisons}})
+        if info_requested:
+            choices = info_requested.split('|')
+            if any(value not in ('Becoming a Christian', 'Volunteer', 'Small Group', 'Baptism & Counseling') for value in choices):
+                return jsonify({'status': 'error', 'message': 'Invalid information filter'}), 400
+            query['infoRequested'] = {'$in': choices}
         
         # Calculate skip value for pagination
         skip = (page - 1) * limit
@@ -389,6 +315,10 @@ def get_submissions():
         
         # Convert ObjectId to string for JSON serialization
         for submission in submissions:
+            status = submission.get('attendeesStatus') or submission.get('guestStatus', '')
+            submission['attendeesStatus'] = {'first-time': '1st Time Guest', '1st time guest': '1st Time Guest',
+                                             'regular': 'Regular Attender', 'regular attender': 'Regular Attender'}.get(status.strip().lower(), status)
+            submission.setdefault('dateOfSubmission', submission.get('date', ''))
             submission['id'] = str(submission['_id'])
             del submission['_id']
             # Format dates
@@ -408,12 +338,13 @@ def get_submissions():
             }
         })
         
+    except ValueError:
+        return jsonify({'status': 'error', 'message': 'Invalid pagination'}), 400
     except Exception as e:
         logger.error(f"❌ Error in get_submissions: {str(e)}")
         return jsonify({
             'status': 'error',
-            'message': 'Failed to fetch submissions',
-            'error': str(e)
+            'message': 'Failed to fetch submissions'
         }), 500
 
 @app.route('/api/submissions/<submission_id>', methods=['GET', 'OPTIONS'])
@@ -430,7 +361,7 @@ def get_submission(submission_id):
         }), 503
         
     try:
-        submission = submissions_collection.find_one({'_id': ObjectId(submission_id)})
+        submission = submissions_collection.find_one({'_id': ObjectId(submission_id), 'status': 'active'})
         
         if not submission:
             return jsonify({
@@ -455,8 +386,7 @@ def get_submission(submission_id):
         logger.error(f"❌ Error in get_submission: {str(e)}")
         return jsonify({
             'status': 'error',
-            'message': 'Failed to fetch submission',
-            'error': str(e)
+            'message': 'Failed to fetch submission'
         }), 500
 
 @app.route('/api/submissions/<submission_id>', methods=['PUT', 'OPTIONS'])
@@ -482,7 +412,6 @@ def update_submission(submission_id):
                 'message': 'No data provided'
             }), 400
         
-        logger.info(f"Updating submission {submission_id}: {form_data.get('email', 'unknown')}")
         
         # Validate required fields
         required_fields = ['surname', 'firstName', 'dateOfSubmission']
@@ -538,7 +467,7 @@ def update_submission(submission_id):
         
         # Update document in MongoDB
         result = submissions_collection.update_one(
-            {'_id': ObjectId(submission_id)},
+            {'_id': ObjectId(submission_id), 'status': 'active'},
             {'$set': update_document}
         )
         
@@ -565,8 +494,7 @@ def update_submission(submission_id):
         logger.error(f"❌ Error in update_submission: {str(e)}")
         return jsonify({
             'status': 'error',
-            'message': 'Failed to update submission',
-            'error': str(e)
+            'message': 'Failed to update submission'
         }), 500
 
 @app.route('/api/submissions/<submission_id>', methods=['DELETE', 'OPTIONS'])
@@ -584,7 +512,7 @@ def delete_submission(submission_id):
         
     try:
         result = submissions_collection.update_one(
-            {'_id': ObjectId(submission_id)},
+            {'_id': ObjectId(submission_id), 'status': 'active'},
             {'$set': {'status': 'deleted', 'deletedAt': datetime.now(timezone.utc)}}
         )
         
@@ -604,16 +532,21 @@ def delete_submission(submission_id):
         logger.error(f"❌ Error in delete_submission: {str(e)}")
         return jsonify({
             'status': 'error',
-            'message': 'Failed to delete submission',
-            'error': str(e)
+            'message': 'Failed to delete submission'
         }), 500
 
 @app.route('/api/submissions/batch-delete', methods=['DELETE', 'OPTIONS'])
 def batch_delete_submissions():
-    """Batch delete all active submissions (mark as deleted)"""
+    """Soft-delete only the explicitly selected active submissions."""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'success'}), 200
     
+    data = request.get_json(silent=True)
+    ids = data.get('ids') if isinstance(data, dict) else None
+    if (not isinstance(ids, list) or not 1 <= len(ids) <= 1000
+            or any(not isinstance(value, str) or not ObjectId.is_valid(value) for value in ids)):
+        return jsonify(status='error', message='Provide 1–1000 valid submission IDs'), 400
+
     # Check MongoDB connection before proceeding
     if not check_mongodb_connection():
         logger.error("Database connection unavailable for batch delete")
@@ -623,22 +556,9 @@ def batch_delete_submissions():
         }), 503
         
     try:
-        logger.info("🗑️ Starting batch delete of all active submissions...")
-        
-        # Count active submissions before deletion
-        active_count = submissions_collection.count_documents({'status': 'active'})
-        logger.info(f"Found {active_count} active submissions to delete")
-        
-        if active_count == 0:
-            return jsonify({
-                'status': 'success',
-                'message': 'No active submissions to delete',
-                'deleted_count': 0
-            })
-        
-        # Update all active submissions to mark them as deleted
+        # One database write and one rate-limit charge for a selected batch.
         result = submissions_collection.update_many(
-            {'status': 'active'},
+            {'status': 'active', '_id': {'$in': [ObjectId(value) for value in ids]}},
             {
                 '$set': {
                     'status': 'deleted',
@@ -660,11 +580,11 @@ def batch_delete_submissions():
         logger.error(f"❌ Error in batch_delete_submissions: {str(e)}")
         return jsonify({
             'status': 'error',
-            'message': 'Failed to delete submissions',
-            'error': str(e)
+            'message': 'Failed to delete submissions'
         }), 500
 
 @app.route('/api/stats', methods=['GET', 'OPTIONS'])
+@cached_read
 def get_stats():
     """Get statistics for admin dashboard with optimized aggregation"""
     if request.method == 'OPTIONS':
@@ -686,10 +606,10 @@ def get_stats():
                 '_id': None,
                 'totalSubmissions': {'$sum': 1},
                 'firstTimeGuests': {
-                    '$sum': {'$cond': [{'$eq': ['$attendeesStatus', '1st Time Guest']}, 1, 0]}
+                    '$sum': {'$cond': [{'$in': [{'$toLower': {'$trim': {'input': {'$ifNull': ['$attendeesStatus', '$guestStatus']}}}}, ['first-time', '1st time guest']]}, 1, 0]}
                 },
                 'regularAttenders': {
-                    '$sum': {'$cond': [{'$eq': ['$attendeesStatus', 'Regular Attender']}, 1, 0]}
+                    '$sum': {'$cond': [{'$in': [{'$toLower': {'$trim': {'input': {'$ifNull': ['$attendeesStatus', '$guestStatus']}}}}, ['regular', 'regular attender']]}, 1, 0]}
                 },
                 'prayerRequests': {
                     '$sum': {'$cond': [{'$ne': ['$prayerRequest', '']}, 1, 0]}
@@ -725,8 +645,7 @@ def get_stats():
         logger.error(f"❌ Error in get_stats: {str(e)}")
         return jsonify({
             'status': 'error',
-            'message': 'Failed to fetch statistics',
-            'error': str(e)
+            'message': 'Failed to fetch statistics'
         }), 500
 
 @app.errorhandler(404)

@@ -1,13 +1,24 @@
 services:
   - type: web
     name: upc-deparo-backend
-    env: python
-    runtime: python-3.11.9
+    runtime: python
+    rootDir: backend
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "python app.py"
+    startCommand: "gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 30 --access-logfile -"
+    healthCheckPath: /
     envVars:
       - key: MONGODB_URI
         sync: false
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
       - key: DATABASE_NAME
         value: upc_deparo_church
       - key: COLLECTION_NAME

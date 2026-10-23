@@ -3,6 +3,8 @@ import ast
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+import re
+from datetime import datetime, timezone
 from unittest.mock import Mock
 
 
@@ -20,6 +22,7 @@ class SubmissionSortingTests(unittest.TestCase):
             'request': self.request, 'jsonify': lambda value: value,
             'check_mongodb_connection': lambda: True,
             'submissions_collection': self.collection, 'logger': Mock(),
+            're': re, 'datetime': datetime, 'timezone': timezone,
         }
         exec(compile(ast.Module(body=[route], type_ignores=[]), 'app.py', 'exec'), namespace)
         self.route = namespace['get_submissions']
@@ -84,6 +87,36 @@ class SubmissionSortingTests(unittest.TestCase):
             self.route()
             query = self.collection.aggregate.call_args.args[0][0]['$match']
             self.assertEqual(query, {'status': 'active'})
+
+    def test_attendee_aliases_apply_before_pagination_and_combine_with_search(self):
+        for field in ('attendeesStatus', 'guestStatus'):
+            for label, matching, other in (
+                    ('1st Time Guest', ('first-time', ' 1ST Time Guest '), 'Regular Attender'),
+                    ('Regular Attender', ('regular', ' Regular Attender '), '1st Time Guest')):
+                for page in (1, 2):
+                    self.request.args = {field: label, 'page': str(page), 'search': 'a.*'}
+                    self.route()
+                    query = self.collection.aggregate.call_args.args[0][0]['$match']
+                    self.collection.count_documents.assert_called_with(query)
+                    branches = query['$and'][0]['$or']
+                    for branch, key in ((branches[0], 'attendeesStatus'), (branches[1], 'guestStatus')):
+                        pattern = branch[key]['$regex']
+                        for value in matching:
+                            self.assertRegex(value.lower(), pattern)
+                        self.assertIsNone(re.search(pattern, other, re.I))
+                    self.assertEqual(query['$or'][0]['name']['$regex'], r'a\.\*')
+
+    def test_date_and_information_filters_apply_to_total_and_results(self):
+        self.request.args = {'dateFrom': '2026-01-01', 'dateTo': '2026-10-23',
+                             'infoRequested': 'Volunteer|Small Group', 'department': 'amd'}
+        self.route()
+        query = self.collection.aggregate.call_args.args[0][0]['$match']
+        self.collection.count_documents.assert_called_with(query)
+        self.assertEqual(query['infoRequested'], {'$in': ['Volunteer', 'Small Group']})
+        self.assertIn('$expr', query)
+        ranges = query['$and'][0]['$expr']['$and']
+        self.assertEqual(ranges[0]['$gte'][1], datetime(2026, 1, 1, tzinfo=timezone.utc))
+        self.assertEqual(ranges[1]['$lte'][1], datetime(2026, 10, 23, 23, 59, 59, 999999, tzinfo=timezone.utc))
 
 
 if __name__ == '__main__':

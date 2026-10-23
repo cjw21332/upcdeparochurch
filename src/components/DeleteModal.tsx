@@ -80,13 +80,22 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, onClose, onSuccess, s
 
     setIsDeleting(true);
     try {
-      // Delete each selected submission
-      const deletePromises = selectedIds.map(id => apiService.deleteSubmission(id));
-      await Promise.all(deletePromises);
+      let deletedCount = 0;
+      let failure = '';
+      for (let offset = 0; offset < selectedIds.length; offset += 1000) {
+        const result = await apiService.batchDeleteSubmissions(selectedIds.slice(offset, offset + 1000));
+        if (result.status !== 'success') {
+          failure = result.message || 'Please retry the remaining records.';
+          break;
+        }
+        deletedCount += result.deleted_count || 0;
+      }
+      if (deletedCount !== selectedIds.length) {
+        alert(`${deletedCount} of ${selectedIds.length} records deleted. ${failure || 'Some records were already removed.'}`);
+      }
       
-      const deletedCount = selectedIds.length;
       resetModal();
-      onSuccess(deletedCount);
+      if (deletedCount > 0) onSuccess(deletedCount);
     } catch (error) {
       console.error('Error deleting information:', error);
       alert('Failed to delete information. Please try again.');

@@ -186,6 +186,14 @@ button:active {
   transform: translateY(0);
 }
 
+.password-toggle,
+.password-toggle:hover,
+.password-toggle:active {
+  transform: translateY(-50%);
+  transition: none;
+  animation: none;
+}
+
 /* Form validation styles */
 .error-shake {
   animation: shake 0.5s ease-in-out;
