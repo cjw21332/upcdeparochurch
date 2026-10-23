@@ -15,8 +15,6 @@ services:
         generateValue: true
       - key: ADMIN_PASSWORD_HASH
         sync: false
-      - key: REDIS_URL
-        sync: false
       - key: TRUSTED_PROXY_HOPS
         value: "1"
       - key: DATABASE_NAME

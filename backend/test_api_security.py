@@ -115,6 +115,17 @@ class ApiSecurityTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 init_security(Flask('missing-config'))
 
+    def test_production_can_use_existing_mongodb_for_shared_state(self):
+        from flask import Flask
+        from security import init_security
+        app = Flask('mongo-production-config')
+        with patch.dict(os.environ, {'APP_ENV': 'production'}), \
+                patch('security.cache.init_app'), patch('security.limiter.init_app'):
+            init_security(app)
+        self.assertEqual(app.config['CACHE_TYPE'], 'mongo_cache.MongoCache')
+        self.assertEqual(app.config['RATELIMIT_STORAGE_URI'], 'mongodb://localhost:27017')
+        self.assertEqual(app.config['RATELIMIT_STORAGE_OPTIONS']['counter_collection_name'], 'api_rate_limits')
+
     def test_bulk_delete_only_targets_valid_selected_ids(self):
         headers = self.login()
         for body in ({}, {'ids': []}, {'ids': ['bad-id']}, {'ids': ['507f1f77bcf86cd799439011'] * 1001}):

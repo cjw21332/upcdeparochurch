@@ -2,6 +2,7 @@
 import hashlib
 import os
 import secrets
+import certifi
 from functools import wraps
 
 from bson import ObjectId
@@ -12,6 +13,7 @@ from flask_limiter.util import get_remote_address
 from itsdangerous import URLSafeTimedSerializer, BadSignature
 from redis.exceptions import RedisError
 from redis import Redis
+from pymongo.errors import PyMongoError
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash
 
@@ -23,15 +25,23 @@ limiter = Limiter(key_func=get_remote_address, default_limits=['120 per minute',
 def init_security(app):
     production = os.getenv('APP_ENV') == 'production'
     redis_url = os.getenv('REDIS_URL')
+    mongo_uri = os.getenv('MONGODB_URI')
+    mongo_shared = production and not redis_url and bool(mongo_uri)
     password_hash = os.getenv('ADMIN_PASSWORD_HASH', '')
     secret = os.getenv('SECRET_KEY', '')
-    if production and (len(secret) < 32 or not password_hash or not redis_url):
-        raise RuntimeError('Production requires SECRET_KEY (32+ characters), ADMIN_PASSWORD_HASH and REDIS_URL')
+    if production and (len(secret) < 32 or not password_hash or not (redis_url or mongo_uri)):
+        raise RuntimeError('Production requires SECRET_KEY (32+ characters), ADMIN_PASSWORD_HASH and shared Redis or MongoDB storage')
     app.secret_key = secret or secrets.token_hex(32)
     app.config.update(MAX_CONTENT_LENGTH=32 * 1024,
-                      RATELIMIT_STORAGE_URI=redis_url or 'memory://',
-                      RATELIMIT_STORAGE_OPTIONS=({'socket_connect_timeout': 2, 'socket_timeout': 2} if redis_url else {}),
-                      CACHE_TYPE='RedisCache' if redis_url else 'SimpleCache',
+                      RATELIMIT_STORAGE_URI=redis_url or (mongo_uri if mongo_shared else 'memory://'),
+                      RATELIMIT_STORAGE_OPTIONS=({'socket_connect_timeout': 2, 'socket_timeout': 2} if redis_url else {
+                          'database_name': os.getenv('DATABASE_NAME', 'upc_deparo_church'),
+                          'counter_collection_name': 'api_rate_limits', 'window_collection_name': 'api_rate_windows',
+                          'tls': True, 'tlsCAFile': certifi.where(),
+                          'connectTimeoutMS': 5000, 'serverSelectionTimeoutMS': 5000,
+                          'socketTimeoutMS': 5000, 'waitQueueTimeoutMS': 3000, 'maxPoolSize': 10,
+                      } if mongo_shared else {}),
+                      CACHE_TYPE='RedisCache' if redis_url else ('mongo_cache.MongoCache' if mongo_shared else 'SimpleCache'),
                       CACHE_REDIS_HOST=(Redis.from_url(redis_url, socket_connect_timeout=2, socket_timeout=2)
                                         if redis_url else 'localhost'),
                       CACHE_KEY_PREFIX='upc-private:', CACHE_DEFAULT_TIMEOUT=15)
@@ -114,6 +124,7 @@ def init_security(app):
         return jsonify(status='error', message='Request is too large'), 413
 
     @app.errorhandler(RedisError)
+    @app.errorhandler(PyMongoError)
     def storage_unavailable(error):
         app.logger.error('Rate limit storage unavailable')
         return jsonify(status='error', message='Service temporarily unavailable'), 503
@@ -126,8 +137,10 @@ def cached_read(view):
             return view(*args, **kwargs)
         key = None
         try:
-            cache.add('generation', secrets.token_hex(16), timeout=0)
             generation = cache.get('generation')
+            if generation is None:
+                cache.add('generation', secrets.token_hex(16), timeout=0)
+                generation = cache.get('generation')
             key = hashlib.sha256((str(generation) + request.full_path).encode()).hexdigest()
             data = cache.get(key)
             if data is not None:

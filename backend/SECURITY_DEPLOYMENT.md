@@ -12,10 +12,11 @@ Do not restore a password in Vite environment variables or source code.
 - `ADMIN_PASSWORD_HASH`: generate interactively with
   `python -c "from getpass import getpass; from werkzeug.security import generate_password_hash; print(generate_password_hash(getpass('New admin password: ')))"`.
   Use a new strong password; the old password was public in the JavaScript bundle.
-- `REDIS_URL`: private Redis/Render Key Value URL, shared by all API replicas.
-  Use TLS for remote connections. Restrict network access and credentials: private
-  cached records must never be publicly accessible. Production refuses to start
-  without Redis and the authentication secrets.
+- `REDIS_URL` is optional: a private Redis URL shared by all API replicas overrides
+  MongoDB for limits/cache. Without it, production uses separate MongoDB collections
+  `api_response_cache`, `api_rate_limits` and `api_rate_windows`. No extra paid service
+  is required. Production refuses to start without shared storage and authentication
+  secrets. Use TLS and private access if configuring Redis.
 - `MONGODB_URI`: a TLS MongoDB connection in the same region as the API.
 - `CORS_ORIGINS`: exact frontend origins, comma separated.
 - `TRUSTED_PROXY_HOPS=1` is set for Render's ingress. Verify its forwarding chain
@@ -41,6 +42,11 @@ Give the runtime MongoDB user only `find`, `insert`, and `update` permissions on
 configured submissions collection using a custom database role. Do not use an Atlas
 administrator credential. Restrict the Atlas IP access list to the hosting egress
 addresses/private networking. Keep backups and retention rules for personal data.
+For MongoDB-backed shared state, allow find/insert/update and index creation on the
+three API state collections. Their TTL indexes automatically remove expired cache
+entries and rate counters; attendee records are stored separately. Index creation
+is idempotent when workers start. These collections must not be public or shared
+with unrelated applications.
 
 Run `python create_indexes.py` from `backend/` once using a separate maintenance
 credential with index permissions. It creates status/attendee/department indexes
@@ -50,12 +56,12 @@ MongoDB explain/profiling before adding a data migration or further indexes.
 
 ## Caching, CDN and scaling
 
-- Redis stores successful list/statistics responses for 15 seconds. Successful
+- Shared MongoDB (or optional Redis) stores successful list/statistics responses for 15 seconds. Successful
   inserts/updates/deletes rotate a shared cache namespace. Authentication runs
   before cache access. If invalidation fails, stale reads expire within 15 seconds.
 - Login: 5 attempts/minute and 30/hour per client IP. Public form: 10/minute and
   100/hour. Other routes: 120/minute and 3000/hour per IP. `429` includes
-  `Retry-After`. Redis outages fail requests closed instead of disabling limits.
+  `Retry-After`. Shared-storage outages fail requests closed instead of disabling limits.
   Shared church networks share IP budgets; tune these values based on actual use.
   Bulk deletion accepts explicit batches of up to 1000 selected IDs per request;
   omitting IDs cannot delete the whole collection.
@@ -67,7 +73,7 @@ MongoDB explain/profiling before adding a data migration or further indexes.
   Each worker has a bounded connection pool and short database timeouts.
 - On a Render plan supporting multiple instances, scale the web service through
   Render's managed load balancer, keeping all instances in one region and using the
-  same Redis, MongoDB, password hash and signing secret. No sticky sessions are
+  same storage, password hash and signing secret. No sticky sessions are
   needed. Select instance count/autoscaling and memory limits in Render after load
   testing. This repository does not provision paid capacity or change a live plan.
   A sleeping/free API instance can still incur cold-start delays.
@@ -79,7 +85,7 @@ Only `app:app` is the deployed API. `routes.py`, `models.py`, `database.py` and
 
 `python -m unittest discover -s backend` runs HTTP security, limit, cache and query
 regressions with database IO mocked. It does not benchmark the hosted database or
-verify live Redis, ingress forwarding, CDN headers or scaling behavior.
+verify live storage, ingress forwarding, CDN headers or scaling behavior.
 
 References: [Flask-Limiter shared storage](https://flask-limiter.readthedocs.io/en/stable/configuration.html),
 [Flask proxy trust](https://flask.palletsprojects.com/en/stable/deploying/proxy_fix/),

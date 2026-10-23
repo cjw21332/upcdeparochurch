@@ -8,11 +8,13 @@ selected-ID batch deletion, security headers, CDN asset caching and Gunicorn set
 
 Passed:
 
-- `python -m unittest discover -s backend`: 15 HTTP/query tests. Covers all admin
+- `python -m unittest discover -s backend`: 20 HTTP/query/cache tests. Covers all admin
   routes requiring authentication, incorrect/expired/tampered credentials, login
   and form rate limits, cache hits/invalidation, request validation, selected-ID
   deletion, CORS preflight, error redaction, production configuration checks,
-  attendee aliases, literal search, and sorting/filtering before pagination.
+  attendee aliases, literal search, sorting/filtering before pagination, and MongoDB
+  cache expiry/namespace semantics. Production supports the app's existing MongoDB
+  for shared limits and cache when no dedicated Redis instance is configured.
 - `node --experimental-strip-types --test tests/*.test.mjs`: API session/filter
   serialization tests and existing PDF/Excel export regressions.
 - `npm run build`: successful; existing large export-library chunk warning remains.
