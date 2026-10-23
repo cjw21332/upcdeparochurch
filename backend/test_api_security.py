@@ -126,6 +126,20 @@ class ApiSecurityTests(unittest.TestCase):
         self.assertEqual(app.config['RATELIMIT_STORAGE_URI'], 'mongodb://localhost:27017')
         self.assertEqual(app.config['RATELIMIT_STORAGE_OPTIONS']['counter_collection_name'], 'api_rate_limits')
 
+    def test_render_proxy_chain_ignores_spoofed_prefix_and_preserves_https(self):
+        from flask import Flask, request, jsonify
+        from security import init_security
+        app = Flask('render-proxy-config')
+        with patch.dict(os.environ, {'APP_ENV': 'test', 'TRUSTED_PROXY_HOPS': '3'}), \
+                patch('security.cache.init_app'), patch('security.limiter.init_app'):
+            init_security(app)
+        app.add_url_rule('/probe', view_func=lambda: jsonify(ip=request.remote_addr, secure=request.is_secure))
+        for prefix in ('', '203.0.113.9, ', '203.0.113.9, 203.0.113.8, '):
+            result = app.test_client().get('/probe', headers={
+                'X-Forwarded-For': prefix + '198.51.100.1, 172.71.87.154, 10.27.84.220',
+                'X-Forwarded-Proto': 'https'}, environ_overrides={'REMOTE_ADDR': '10.27.84.220'})
+            self.assertEqual(result.json, {'ip': '198.51.100.1', 'secure': True})
+
     def test_bulk_delete_only_targets_valid_selected_ids(self):
         headers = self.login()
         for body in ({}, {'ids': []}, {'ids': ['bad-id']}, {'ids': ['507f1f77bcf86cd799439011'] * 1001}):

@@ -16,7 +16,7 @@ services:
       - key: ADMIN_PASSWORD_HASH
         sync: false
       - key: TRUSTED_PROXY_HOPS
-        value: "1"
+        value: "3"
       - key: DATABASE_NAME
         value: upc_deparo_church
       - key: COLLECTION_NAME

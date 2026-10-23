@@ -48,7 +48,7 @@ def init_security(app):
     # Only trust forwarded client addresses when the deployment has a known proxy.
     hops = int(os.getenv('TRUSTED_PROXY_HOPS', '0'))
     if hops:
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=1)
     cache.init_app(app)
     limiter.init_app(app)
     signer = URLSafeTimedSerializer(app.secret_key, salt='admin-access')

@@ -8,7 +8,7 @@ selected-ID batch deletion, security headers, CDN asset caching and Gunicorn set
 
 Passed:
 
-- `python -m unittest discover -s backend`: 20 HTTP/query/cache tests. Covers all admin
+- `python -m unittest discover -s backend`: 21 HTTP/query/cache tests. Covers all admin
   routes requiring authentication, incorrect/expired/tampered credentials, login
   and form rate limits, cache hits/invalidation, request validation, selected-ID
   deletion, CORS preflight, error redaction, production configuration checks,

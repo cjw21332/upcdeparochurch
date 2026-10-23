@@ -19,7 +19,9 @@ Do not restore a password in Vite environment variables or source code.
   secrets. Use TLS and private access if configuring Redis.
 - `MONGODB_URI`: a TLS MongoDB connection in the same region as the API.
 - `CORS_ORIGINS`: exact frontend origins, comma separated.
-- `TRUSTED_PROXY_HOPS=1` is set for Render's ingress. Verify its forwarding chain
+- `TRUSTED_PROXY_HOPS=3` matches this service's verified client/Cloudflare/Render
+  forwarding chain. Spoofed prefixes must not change the client's rate budget.
+  Verify the forwarding chain
   before deployment; use `0` when running directly. An incorrect proxy count can
   allow spoofing of IP-based request limits.
 
